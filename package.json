@@ -23,5 +23,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/itsrabiussani/rabius-sani-portfolio.git"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
   }
 }
