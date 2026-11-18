@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>404 — Page Not Found | Rabius Sani</title>
+  <meta name="description" content="The page you are looking for does not exist or has been relocated. Return to Rabius Sani's portfolio.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+
+  <!-- Immediate Theme State (prevents flash of white/dark) -->
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('rs_portfolio_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts Preconnect & High-Performance Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="./css/style.css?v=3">
+
+  <style>
+    /* ==========================================================================
+       404 DEDICATED PAGE STYLES
+       ========================================================================== */
+    .page-404-layout {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+      overflow-x: hidden;
+    }
+
+    /* 404 Top Header */
+    .header-404 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px clamp(20px, 5vw, 64px);
+      width: 100%;
+      border-bottom: 1px solid var(--border-glass);
+      background: rgba(6, 7, 10, 0.4);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    [data-theme="light"] .header-404 {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .brand-404 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .avatar-404-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-glass-hover);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-404-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .brand-404-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-404-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-404-role {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--accent-amber);
+      letter-spacing: 0.04em;
+    }
+
+    .header-404-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-nav-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-decoration: none;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-nav-home:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-cyan);
+      background: rgba(251, 191, 36, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .theme-toggle-404 {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .theme-toggle-404:hover {
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+      transform: translateY(-1px);
+    }
+
+    /* Main Stage */
+    .stage-404 {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(40px, 8vh, 80px) 24px;
+      text-align: center;
+      position: relative;
+    }
+
+    /* Sculpted 404 Artwork */
+    .visual-404-container {
+      position: relative;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ambient-glow-404 {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.16) 0%, rgba(251, 191, 36, 0.04) 50%, transparent 70%);
+      filter: blur(40px);
+      pointer-events: none;
+      animation: pulseGlow 6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+
+    .orbital-ring-404 {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 1px dashed rgba(245, 158, 11, 0.22);
+      animation: rotateRing 32s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes rotateRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .number-404-display {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: clamp(6.5rem, 16vw, 11rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #ffffff 0%, #fbbf24 45%, #d97706 85%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+      user-select: none;
+      animation: floatNumber 4.5s ease-in-out infinite;
+    }
+
+    [data-theme="light"] .number-404-display {
+      background: linear-gradient(135deg, #1e293b 0%, #d97706 50%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+
+    @keyframes floatNumber {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .sparkle-404 {
+      position: absolute;
+      color: var(--accent-gold);
+      font-size: 1.1rem;
+      pointer-events: none;
+      animation: sparkleTwinkle 3s ease-in-out infinite;
+    }
+
+    .sparkle-1 { top: 12px; right: 28px; animation-delay: 0.4s; }
+    .sparkle-2 { bottom: 18px; left: 24px; animation-delay: 1.2s; }
+
+    @keyframes sparkleTwinkle {
+      0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.4; }
+      50% { transform: scale(1.3) rotate(90deg); opacity: 1; }
+    }
+
+    /* Content Group */
+    .status-tag-404 {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .status-tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+      animation: beaconBlink 2s infinite;
+    }
+
+    .heading-404 {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+      max-width: 680px;
+    }
+
+    .text-404 {
+      font-family: var(--font-body);
+      font-size: clamp(0.95rem, 1.8vw, 1.08rem);
+      line-height: 1.65;
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto 32px;
+    }
+
+    /* Action Buttons Row */
+    .actions-404-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 26px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--accent-amber) 0%, var(--accent-gold) 100%);
+      color: #080a0f;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    }
+
+    .btn-action-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-action-primary svg {
+      width: 16px;
+      height: 16px;
+      stroke: #080a0f;
+      transition: transform 0.2s ease;
+    }
+
+    .btn-action-primary:hover svg {
+      transform: translateX(-3px);
+    }
+
+    .btn-action-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass-hover);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-action-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-cyan);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-action-secondary svg {
+      width: 15px;
+      height: 15px;
+      stroke: var(--accent-amber);
+    }
+
+    /* 404 Footer */
+    .footer-404 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px clamp(20px, 5vw, 64px);
+      border-top: 1px solid var(--border-glass);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-404 a {
+      color: var(--accent-amber);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-404 a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 640px) {
+      .header-404 {
+        padding: 16px 20px;
+      }
+      .actions-404-group {
+        flex-direction: column;
+        width: 100%;
+        max-width: 320px;
+      }
+      .btn-action-primary,
+      .btn-action-secondary {
+        width: 100%;
+        justify-content: center;
+      }
+      .footer-404 {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Animated Lighting Canvas -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <div class="page-404-layout">
+    
+    <!-- Header -->
+    <header class="header-404">
+      <a href="/" class="brand-404" title="Return to Home">
+        <div class="avatar-404-box">
+          <img src="./Images/avatar-opt.png?v=3" alt="Rabius Sani" width="38" height="38">
+        </div>
+        <div class="brand-404-meta">
+          <span class="brand-404-name">Rabius Sani</span>
+          <span class="brand-404-role">Software Engineer</span>
+        </div>
+      </a>
+
+      <div class="header-404-actions">
+        <a href="/" class="btn-nav-home">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <button id="themeToggle404" class="theme-toggle-404" aria-label="Toggle visual theme">
+          <svg id="themeIcon404" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 404 Stage -->
+    <main class="stage-404">
+      <div class="visual-404-container">
+        <div class="ambient-glow-404"></div>
+        <div class="orbital-ring-404"></div>
+        <div class="sparkle-404 sparkle-1">✦</div>
+        <div class="sparkle-404 sparkle-2">✦</div>
+        <div class="number-404-display">404</div>
+      </div>
+
+      <div class="status-tag-404">
+        <span class="status-tag-dot"></span>
+        <span>HTTP 404 // ROUTE_NOT_FOUND</span>
+      </div>
+
+      <h1 class="heading-404">Looks like you've taken a wrong turn.</h1>
+      <p class="text-404">
+        The coordinates or page you are trying to reach do not exist, were moved, or are currently offline in this sector.
+      </p>
+
+      <div class="actions-404-group">
+        <a href="/" class="btn-action-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span>Back to Home</span>
+        </a>
+        <a href="/#work" class="btn-action-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Explore Work</span>
+        </a>
+        <a href="/#contact" class="btn-action-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>Get in Touch</span>
+        </a>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-404">
+      <div>© 2026 Rabius Sani. All systems operational.</div>
+      <div>Need assistance? Email <a href="mailto:mr.rabiussani@gmail.com">mr.rabiussani@gmail.com</a></div>
+    </footer>
+
+  </div>
+
+  <!-- Lightweight Theme Engine for 404 Page -->
+  <script>
+    (function() {
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle404');
+      const themeIcon = document.getElementById('themeIcon404');
+
+      const moonSvg = `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>`;
+      const sunSvg = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>`;
+
+      function renderThemeIcon(theme) {
+        if (!themeIcon) return;
+        themeIcon.innerHTML = theme === 'light' ? sunSvg : moonSvg;
+      }
+
+      const initialTheme = htmlEl.getAttribute('data-theme') || 'dark';
+      renderThemeIcon(initialTheme);
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function() {
+          const current = htmlEl.getAttribute('data-theme') || 'dark';
+          const next = current === 'dark' ? 'light' : 'dark';
+          htmlEl.setAttribute('data-theme', next);
+          renderThemeIcon(next);
+          try {
+            localStorage.setItem('rs_portfolio_theme', next);
+          } catch(e) {}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

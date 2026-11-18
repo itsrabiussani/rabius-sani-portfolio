@@ -1,0 +1,27 @@
+{
+  "name": "rabiussani-portfolio",
+  "version": "1.0.0",
+  "description": "Production portfolio website for Mohammad Rabius Sani",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/security_test.js"
+  },
+  "keywords": [
+    "portfolio",
+    "developer",
+    "software-engineer",
+    "security",
+    "performance"
+  ],
+  "author": "Mohammad Rabius Sani <mr.rabiussani@gmail.com>",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/itsrabiussani/rabius-sani-portfolio.git"
+  }
+}

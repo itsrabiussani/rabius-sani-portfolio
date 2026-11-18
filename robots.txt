@@ -1,0 +1,7 @@
+# robots.txt for https://rabiussani.me
+User-agent: *
+Allow: /
+Disallow: /data/
+Disallow: /api/
+
+Sitemap: https://rabiussani.me/sitemap.xml
