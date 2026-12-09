@@ -1,64 +1,130 @@
 /**
  * RABIUS SANI — PERSONAL PORTFOLIO
- * Core Interaction, Theme Switcher, Spotlight & Modal Engine
+ * Theme Switcher, Accessible Modals, Scroll-Spy & Hardened Contact Form
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const htmlEl = document.documentElement;
 
   /* --------------------------------------------------------------------------
      1. Light / Dark Theme Switcher
      -------------------------------------------------------------------------- */
-  const themeToggle = document.getElementById('themeToggle');
-  const themeToggleText = document.getElementById('themeToggleText');
   const themeToggleBtn = document.getElementById('themeToggleBtn');
-  const themeIcon = document.getElementById('themeIcon');
-  const themeLabel = document.getElementById('themeLabel');
   const mobileThemeToggle = document.getElementById('mobileThemeToggle');
-  const htmlEl = document.documentElement;
+  const metaThemeColor = document.getElementById('metaThemeColor');
 
-  const moonSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`;
-  const sunSvg = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
-
-  function applyTheme(theme) {
-    htmlEl.setAttribute('data-theme', theme);
-    if (theme === 'light') {
-      if (themeIcon) themeIcon.innerHTML = sunSvg;
-      if (themeLabel) themeLabel.textContent = 'Light';
-      if (themeToggleText) themeToggleText.textContent = 'DARK';
-      if (mobileThemeToggle) mobileThemeToggle.innerHTML = sunSvg;
-    } else {
-      if (themeIcon) themeIcon.innerHTML = moonSvg;
-      if (themeLabel) themeLabel.textContent = 'Dark';
-      if (themeToggleText) themeToggleText.textContent = 'LIGHT';
-      if (mobileThemeToggle) mobileThemeToggle.innerHTML = moonSvg;
-    }
-    localStorage.setItem('rs_portfolio_theme', theme);
+  function svgUse(id, size = 16) {
+    return `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
   }
 
-  const savedTheme = localStorage.getItem('rs_portfolio_theme') || 'dark';
-  applyTheme(savedTheme);
+  function applyTheme(theme) {
+    const isLight = theme === 'light';
+    htmlEl.classList.add('theme-switching');
+    htmlEl.setAttribute('data-theme', theme);
+    void htmlEl.offsetHeight;
+    requestAnimationFrame(() => {
+      htmlEl.classList.remove('theme-switching');
+    });
+    if (metaThemeColor) {
+      metaThemeColor.setAttribute('content', isLight ? '#F6F4EF' : '#111113');
+    }
+    if (mobileThemeToggle) {
+      mobileThemeToggle.innerHTML = svgUse(isLight ? 'icon-sun' : 'icon-moon', 18);
+      mobileThemeToggle.setAttribute('aria-pressed', String(isLight));
+    }
+    if (themeToggleBtn) {
+      themeToggleBtn.setAttribute('aria-pressed', String(isLight));
+    }
+    try {
+      localStorage.setItem('rs_portfolio_theme', theme);
+    } catch (_) {}
+  }
 
   function toggleTheme() {
     const current = htmlEl.getAttribute('data-theme') || 'dark';
-    const nextTheme = current === 'dark' ? 'light' : 'dark';
-    applyTheme(nextTheme);
+    applyTheme(current === 'dark' ? 'light' : 'dark');
   }
 
-  if (themeToggle) {
-    themeToggle.addEventListener('click', toggleTheme);
+  applyTheme(htmlEl.getAttribute('data-theme') || 'dark');
+  if (themeToggleBtn) themeToggleBtn.addEventListener('click', toggleTheme);
+  if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', toggleTheme);
+
+  /* --------------------------------------------------------------------------
+     2. Shared Focus Trap & Modal Manager
+     -------------------------------------------------------------------------- */
+  const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
+
+  let activeDialog = null;
+  let lastFocusedElement = null;
+
+  function getFocusable(container) {
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter((el) => {
+      const style = window.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    });
   }
-  if (themeToggleText) {
-    themeToggleText.addEventListener('click', toggleTheme);
+
+  function trapTabKey(e) {
+    if (e.key !== 'Tab' || !activeDialog) return;
+    const focusables = getFocusable(activeDialog);
+    if (focusables.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !activeDialog.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !activeDialog.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
   }
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', toggleTheme);
+
+  function focusElementSafely(target) {
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (document.activeElement !== target) {
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    }
   }
-  if (mobileThemeToggle) {
-    mobileThemeToggle.addEventListener('click', toggleTheme);
+
+  function openDialogOverlay(overlayEl, initialFocusEl, bodyClass = 'modal-open') {
+    if (!overlayEl) return;
+    lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    activeDialog = overlayEl;
+
+    overlayEl.removeAttribute('inert');
+    overlayEl.setAttribute('aria-hidden', 'false');
+    overlayEl.classList.add(overlayEl.id === 'mobileDrawer' ? 'open' : 'active');
+    document.body.classList.add(bodyClass);
+
+    const target = initialFocusEl || getFocusable(overlayEl)[0];
+    focusElementSafely(target);
+  }
+
+  function closeDialogOverlay(overlayEl, { restoreFocus = true, bodyClass = 'modal-open' } = {}) {
+    if (!overlayEl) return;
+    overlayEl.classList.remove('active', 'open');
+    overlayEl.setAttribute('inert', '');
+    overlayEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove(bodyClass);
+
+    if (activeDialog === overlayEl) {
+      activeDialog = null;
+    }
+    if (restoreFocus && lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus({ preventScroll: true });
+      lastFocusedElement = null;
+    }
   }
 
   /* --------------------------------------------------------------------------
-     1.1 Mobile Drawer Navigation
+     3. Mobile Drawer Navigation
      -------------------------------------------------------------------------- */
   const mobileMenuTrigger = document.getElementById('mobileMenuTrigger');
   const mobileDrawerClose = document.getElementById('mobileDrawerClose');
@@ -66,96 +132,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileDrawerLinks = document.querySelectorAll('.mobile-drawer-link');
 
   function openMobileDrawer() {
-    if (mobileDrawer) {
-      mobileDrawer.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
+    if (!mobileDrawer) return;
+    if (mobileMenuTrigger) mobileMenuTrigger.setAttribute('aria-expanded', 'true');
+    openDialogOverlay(mobileDrawer, mobileDrawerClose, 'drawer-open');
   }
 
-  function closeMobileDrawer() {
-    if (mobileDrawer) {
-      mobileDrawer.classList.remove('open');
-      document.body.style.overflow = '';
-    }
+  function closeMobileDrawer(restoreFocus = true) {
+    if (!mobileDrawer) return;
+    if (mobileMenuTrigger) mobileMenuTrigger.setAttribute('aria-expanded', 'false');
+    closeDialogOverlay(mobileDrawer, { restoreFocus, bodyClass: 'drawer-open' });
   }
 
-  if (mobileMenuTrigger) {
-    mobileMenuTrigger.addEventListener('click', openMobileDrawer);
-  }
-  if (mobileDrawerClose) {
-    mobileDrawerClose.addEventListener('click', closeMobileDrawer);
-  }
+  if (mobileMenuTrigger) mobileMenuTrigger.addEventListener('click', openMobileDrawer);
+  if (mobileDrawerClose) mobileDrawerClose.addEventListener('click', () => closeMobileDrawer(true));
   mobileDrawerLinks.forEach((link) => {
-    link.addEventListener('click', closeMobileDrawer);
+    link.addEventListener('click', () => closeMobileDrawer(false));
   });
 
   /* --------------------------------------------------------------------------
-     2. Ambient Cursor Spotlight & Interactive Card Hover (Zero-Layout Thrashing)
-     -------------------------------------------------------------------------- */
-  const spotlight = document.querySelector('.cursor-spotlight');
-  const isFinePointer = window.matchMedia('(pointer: fine)').matches;
-
-  if (isFinePointer) {
-    let spotlightRaf = null;
-    let targetX = -9999;
-    let targetY = -9999;
-
-    window.addEventListener('pointermove', (e) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (!spotlightRaf && spotlight) {
-        spotlightRaf = requestAnimationFrame(() => {
-          spotlight.style.transform = `translate3d(${targetX - 240}px, ${targetY - 240}px, 0)`;
-          spotlightRaf = null;
-        });
-      }
-    }, { passive: true });
-
-    // Delegate card specular glow: only calculate when pointer interacts with THAT card
-    const interactiveCards = document.querySelectorAll(
-      '.glass-card, .service-card, .child-app-card, .parent-work-card, .category-mini-card, .process-step-card, .timeline-card, .edu-glass-card, .contact-form-card'
-    );
-
-    interactiveCards.forEach((card) => {
-      let cardRect = null;
-      let cardRaf = null;
-
-      card.addEventListener('pointerenter', () => {
-        cardRect = card.getBoundingClientRect();
-      }, { passive: true });
-
-      card.addEventListener('pointermove', (e) => {
-        if (!cardRect) cardRect = card.getBoundingClientRect();
-        if (cardRaf) return;
-        const clientX = e.clientX;
-        const clientY = e.clientY;
-        cardRaf = requestAnimationFrame(() => {
-          if (!cardRect) cardRect = card.getBoundingClientRect();
-          if (cardRect) {
-            const x = clientX - cardRect.left;
-            const y = clientY - cardRect.top;
-            card.style.setProperty('--mouse-x', `${x}px`);
-            card.style.setProperty('--mouse-y', `${y}px`);
-          }
-          cardRaf = null;
-        });
-      }, { passive: true });
-
-      card.addEventListener('pointerleave', () => {
-        if (cardRaf) {
-          cancelAnimationFrame(cardRaf);
-          cardRaf = null;
-        }
-        cardRect = null;
-      }, { passive: true });
-    });
-  } else if (spotlight) {
-    // Touch/Mobile devices: disable spotlight to save battery & CPU
-    spotlight.style.display = 'none';
-  }
-
-  /* --------------------------------------------------------------------------
-     3. High-Performance Scroll-Spy Navigation (IntersectionObserver)
+     4. Scroll-Spy, Swiss Index Filter & GSAP Choreography
      -------------------------------------------------------------------------- */
   const sections = document.querySelectorAll('section[id]');
   const desktopNavItems = document.querySelectorAll('.sidebar-dock .nav-item');
@@ -168,219 +163,728 @@ document.addEventListener('DOMContentLoaded', () => {
     desktopNavItems.forEach((link) => {
       link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
     });
-
     mobileDrawerLinks.forEach((link) => {
       link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
     });
   }
 
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveNav(entry.target.getAttribute('id'));
-        }
-      });
-    }, {
-      rootMargin: '-20% 0px -65% 0px',
-      threshold: 0
-    });
-
-    sections.forEach((sec) => observer.observe(sec));
-  } else {
-    // Fallback throttled with RAF
-    let scrollRaf = null;
-    window.addEventListener('scroll', () => {
-      if (scrollRaf) return;
-      scrollRaf = requestAnimationFrame(() => {
-        const scrollPos = window.scrollY + 220;
-        let matchedId = '';
-        sections.forEach((section) => {
-          if (scrollPos >= section.offsetTop && scrollPos < section.offsetTop + section.offsetHeight) {
-            matchedId = section.getAttribute('id');
+    const navObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveNav(entry.target.getAttribute('id'));
           }
         });
-        if (matchedId) setActiveNav(matchedId);
-        scrollRaf = null;
-      });
-    }, { passive: true });
+      },
+      { rootMargin: '-20% 0px -65% 0px', threshold: 0 }
+    );
+    sections.forEach((sec) => navObserver.observe(sec));
   }
 
+  // Interactive 2-Column Editorial Project Index Filter
+  const filterButtons = document.querySelectorAll('.swiss-filter-btn[data-filter]');
+  const projectCards = document.querySelectorAll('#swissProjectIndex .project-ledger-item');
+  const swissCountLabel = document.getElementById('swissIndexCount');
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const domain = btn.getAttribute('data-filter') || 'all';
+      filterButtons.forEach((other) => {
+        const isSelected = other === btn;
+        other.classList.toggle('active', isSelected);
+        other.setAttribute('aria-selected', String(isSelected));
+      });
+
+      const shownCards = [];
+      projectCards.forEach((card) => {
+        const cardDomain = card.getAttribute('data-domain');
+        const visible = domain === 'all' || cardDomain === domain;
+        card.classList.toggle('is-filtered-out', !visible);
+        if (visible) shownCards.push(card);
+      });
+
+      if (swissCountLabel) {
+        const domainMap = {
+          web: 'web platform',
+          bi: 'BI & Excel',
+          sql: 'SQL & commercial dataset',
+        };
+        const label = domainMap[domain] || '';
+        swissCountLabel.textContent = label
+          ? `Showing ${shownCards.length} ${label} projects — select any card for architecture & links`
+          : `Showing ${shownCards.length} projects across web platforms and data systems`;
+      }
+
+      if (
+        typeof window.gsap !== 'undefined' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        shownCards.length > 0
+      ) {
+        window.gsap.fromTo(
+          shownCards,
+          { opacity: 0.25, y: 10 },
+          { opacity: 1, y: 0, duration: 0.28, stagger: 0.025, ease: 'power2.out', clearProps: 'transform,opacity' }
+        );
+      }
+      if (typeof window.ScrollTrigger !== 'undefined') {
+        window.ScrollTrigger.refresh();
+      }
+    });
+  });
+
+  // Process S-Curve SVG Conduit Geometry (Always laid out regardless of motion preference)
+  const processStage = document.getElementById('processDiagramStage');
+  const processTrack = document.getElementById('processConduitTrack');
+  const processTrace = document.getElementById('processConduitTrace');
+  const processSteps = [...document.querySelectorAll('#processNodeGrid .process-node-step')];
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let processLitDone = prefersReducedMotion || typeof window.gsap === 'undefined';
+
+  function layoutProcessConduit() {
+    if (!processStage || !processTrack || !processTrace || processSteps.length < 6) return;
+    const stageRect = processStage.getBoundingClientRect();
+    if (!stageRect.width || !stageRect.height) return;
+
+    const pts = processSteps.map((step) => {
+      const dot = step.querySelector('.process-node-dot');
+      const r = (dot || step).getBoundingClientRect();
+      return {
+        cx: Math.round((r.left - stageRect.left + r.width / 2) * 10) / 10,
+        cy: Math.round((r.top - stageRect.top + r.height / 2) * 10) / 10,
+      };
+    });
+
+    let d = '';
+    const isTwoRows = Math.abs(pts[3].cy - pts[0].cy) > 36 && window.innerWidth > 760;
+    if (isTwoRows) {
+      const rBend = 18;
+      const row1Bottom = Math.max(
+        ...processSteps.slice(0, 3).map((s) => s.getBoundingClientRect().bottom - stageRect.top)
+      );
+      const step3AnchorRect = processSteps[2].querySelector('.process-node-anchor')?.getBoundingClientRect();
+      const step3Rect = processSteps[2].getBoundingClientRect();
+      const step3Right = step3Rect.right - stageRect.left;
+      const anchorRight = step3AnchorRect ? step3AnchorRect.right - stageRect.left : pts[2].cx + 120;
+      const xRight = Math.round(Math.min(stageRect.width - 8, Math.max(anchorRight + 24, step3Right + 20)));
+      const xLeft = Math.round(Math.max(8, pts[3].cx - 38));
+      const yMid = Math.round((row1Bottom + (pts[3].cy - 22)) / 2);
+      d = [
+        `M ${pts[0].cx} ${pts[0].cy}`,
+        `L ${pts[1].cx} ${pts[1].cy}`,
+        `L ${xRight - rBend} ${pts[2].cy}`,
+        `Q ${xRight} ${pts[2].cy} ${xRight} ${pts[2].cy + rBend}`,
+        `L ${xRight} ${yMid - rBend}`,
+        `Q ${xRight} ${yMid} ${xRight - rBend} ${yMid}`,
+        `L ${xLeft + rBend} ${yMid}`,
+        `Q ${xLeft} ${yMid} ${xLeft} ${yMid + rBend}`,
+        `L ${xLeft} ${pts[3].cy - rBend}`,
+        `Q ${xLeft} ${pts[3].cy} ${xLeft + rBend} ${pts[3].cy}`,
+        `L ${pts[4].cx} ${pts[4].cy}`,
+        `L ${pts[5].cx} ${pts[5].cy}`,
+      ].join(' ');
+    } else {
+      d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.cx} ${p.cy}`).join(' ');
+    }
+
+    processTrack.setAttribute('d', d);
+    processTrace.setAttribute('d', d);
+    const totalLen = Math.ceil(processTrace.getTotalLength());
+    processTrace.style.strokeDasharray = String(totalLen);
+    processTrace.style.strokeDashoffset = processLitDone ? '0' : String(totalLen);
+  }
+
+  if (processStage) {
+    if (processLitDone) {
+      processSteps.forEach((step) => step.classList.add('is-lit'));
+    }
+    layoutProcessConduit();
+    if ('ResizeObserver' in window) {
+      const conduitResizeObserver = new ResizeObserver(() => layoutProcessConduit());
+      conduitResizeObserver.observe(processStage);
+    } else {
+      window.addEventListener('resize', layoutProcessConduit);
+    }
+  }
+
+  // GSAP 3 + ScrollTrigger Motion Engine (Prefers-Reduced-Motion & Offscreen Aware)
+  function initMotionChoreography() {
+    if (typeof window.gsap === 'undefined') return;
+    const gsap = window.gsap;
+    const ScrollTrigger = window.ScrollTrigger;
+    if (ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+    }
+
+    const scrollRail = document.getElementById('scrollProgressRail');
+    if (scrollRail && ScrollTrigger) {
+      gsap.to(scrollRail, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.documentElement,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: true,
+        },
+      });
+    }
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      // 1. Focal Hero Entrance Sequence
+      const heroItems = document.querySelectorAll('[data-hero-anim]');
+      const heroVisual = document.querySelector('[data-hero-visual]');
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      if (heroItems.length > 0) {
+        heroTl.fromTo(
+          heroItems,
+          { opacity: 0.9, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.24,
+            stagger: 0.025,
+            clearProps: 'transform,opacity',
+          }
+        );
+      }
+      if (heroVisual) {
+        heroTl.fromTo(
+          heroVisual,
+          { opacity: 0.92, y: 10 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.26,
+            clearProps: 'transform,opacity',
+          },
+          0
+        );
+      }
+
+      // 2. Bounded Architectural Reticle Orbit (Paused Offscreen & Hidden Tab)
+      const orbitSvg = document.querySelector('.hero-orbit-svg');
+      let orbitTween = null;
+      let orbitObserver = null;
+      let orbitOnscreen = true;
+
+      let visCleanup = null;
+      if (orbitSvg) {
+        orbitTween = gsap.to(orbitSvg, {
+          rotation: 360,
+          duration: 42,
+          repeat: -1,
+          ease: 'none',
+          transformOrigin: '50% 50%',
+          paused: true,
+        });
+
+        const syncOrbit = () => {
+          if (!orbitTween) return;
+          if (!document.hidden && orbitOnscreen) {
+            orbitTween.play();
+          } else {
+            orbitTween.pause();
+          }
+        };
+
+        if ('IntersectionObserver' in window) {
+          orbitObserver = new IntersectionObserver(
+            ([entry]) => {
+              orbitOnscreen = Boolean(entry && entry.isIntersecting);
+              syncOrbit();
+            },
+            { threshold: 0.05 }
+          );
+          orbitObserver.observe(orbitSvg);
+        }
+        document.addEventListener('visibilitychange', syncOrbit);
+        visCleanup = () => document.removeEventListener('visibilitychange', syncOrbit);
+        syncOrbit();
+      }
+
+      // 3. Sealed Chamber Atmospheric Depth + Connected Process Conduit + Batched Cards
+      let revealCleanup = null;
+
+      if (ScrollTrigger) {
+        const heroGrid = document.querySelector('.hero-shape-atmosphere .backplane-grid');
+        if (heroGrid) {
+          gsap.to(heroGrid, {
+            yPercent: -6,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '#hero',
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          });
+        }
+
+        const aboutGrid = document.querySelector('.about-gallery-atmosphere .about-subtle-grid');
+        if (aboutGrid) {
+          gsap.to(aboutGrid, {
+            yPercent: -5,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '#about',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          });
+        }
+
+        if (processStage && processTrace) {
+          const igniteProcess = () => {
+            if (processLitDone) return;
+            processLitDone = true;
+            layoutProcessConduit();
+            gsap.to(processTrace, {
+              strokeDashoffset: 0,
+              duration: 1.25,
+              ease: 'power2.out',
+            });
+            processSteps.forEach((step, idx) => {
+              gsap.delayedCall(idx * 0.14, () => step.classList.add('is-lit'));
+            });
+          };
+
+          ScrollTrigger.create({
+            trigger: processStage,
+            start: 'top 82%',
+            once: true,
+            onEnter: igniteProcess,
+          });
+          if (processStage.getBoundingClientRect().top < window.innerHeight * 0.85) {
+            igniteProcess();
+          }
+        }
+
+        const revealPastTargets = () => {
+          document.querySelectorAll('.gs-card').forEach((el) => {
+            if (el.classList.contains('is-filtered-out')) return;
+            if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
+              gsap.set(el, { opacity: 1, x: 0, y: 0, clearProps: 'transform,opacity' });
+            }
+          });
+          if (processStage && processTrace && !processLitDone && processStage.getBoundingClientRect().top < window.innerHeight * 0.92) {
+            processLitDone = true;
+            processTrace.style.strokeDashoffset = '0';
+            processSteps.forEach((step) => step.classList.add('is-lit'));
+          }
+        };
+
+        const runBatchReveal = (batch, axisProp, offset) => {
+          const entering = [];
+          const skipped = [];
+          batch.forEach((el) => {
+            if (el.getBoundingClientRect().bottom < 0) skipped.push(el);
+            else entering.push(el);
+          });
+          if (skipped.length) {
+            gsap.set(skipped, { opacity: 1, [axisProp]: 0, clearProps: 'transform,opacity' });
+          }
+          if (entering.length) {
+            gsap.fromTo(
+              entering,
+              { opacity: 0.6, [axisProp]: offset },
+              {
+                opacity: 1,
+                [axisProp]: 0,
+                duration: 0.22,
+                stagger: 0.025,
+                ease: 'power2.out',
+                overwrite: 'auto',
+                clearProps: 'transform,opacity',
+              }
+            );
+          }
+        };
+
+        ScrollTrigger.batch('.gs-card', {
+          start: 'top 92%',
+          batchMax: 6,
+          once: true,
+          onEnter: (batch) => runBatchReveal(batch, 'y', 10),
+          onEnterBack: (batch) => runBatchReveal(batch, 'y', 0),
+        });
+
+        ScrollTrigger.addEventListener('scrollEnd', revealPastTargets);
+        revealCleanup = () => ScrollTrigger.removeEventListener('scrollEnd', revealPastTargets);
+        revealPastTargets();
+      }
+
+      // 5. Desktop Magnetic Primary CTA (<= 5px Clamped Pull)
+      const magneticCleanup = [];
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        document.querySelectorAll('.magnetic-cta').forEach((btn) => {
+          const xTo = gsap.quickTo(btn, 'x', { duration: 0.28, ease: 'power3.out' });
+          const yTo = gsap.quickTo(btn, 'y', { duration: 0.28, ease: 'power3.out' });
+          const onMove = (ev) => {
+            const rect = btn.getBoundingClientRect();
+            const dx = Math.max(-5, Math.min(5, (ev.clientX - rect.left - rect.width / 2) * 0.14));
+            const dy = Math.max(-5, Math.min(5, (ev.clientY - rect.top - rect.height / 2) * 0.14));
+            xTo(dx);
+            yTo(dy);
+          };
+          const onLeave = () => {
+            xTo(0);
+            yTo(0);
+          };
+          btn.addEventListener('pointermove', onMove);
+          btn.addEventListener('pointerleave', onLeave);
+          magneticCleanup.push(() => {
+            btn.removeEventListener('pointermove', onMove);
+            btn.removeEventListener('pointerleave', onLeave);
+          });
+        });
+      }
+
+      return () => {
+        if (orbitObserver) orbitObserver.disconnect();
+        if (orbitTween) orbitTween.kill();
+        if (visCleanup) visCleanup();
+        if (revealCleanup) revealCleanup();
+        magneticCleanup.forEach((fn) => fn());
+      };
+    });
+  }
+
+  initMotionChoreography();
+
   /* --------------------------------------------------------------------------
-     4. Smooth Anchor Link Navigation
+     5. Smooth Anchor Navigation
      -------------------------------------------------------------------------- */
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', function (e) {
       const targetId = this.getAttribute('href');
-      if (targetId === '#' || !targetId) return;
-
+      if (!targetId || targetId === '#') return;
       const targetEl = document.querySelector(targetId);
       if (targetEl) {
         e.preventDefault();
-        targetEl.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start'
-        });
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
   });
 
   /* --------------------------------------------------------------------------
-     5. Interactive Project Showcase Modal Data & Handler
+     6. Project Showcase Modal
      -------------------------------------------------------------------------- */
+  const GITHUB_BASE = 'https://github.com/itsrabiussani';
+
   const projectDatabase = {
     pichitv: {
-      tag: 'Digital Product • 01',
+      tag: 'Digital product · 01',
       title: 'PichiTV — Digital Media & Streaming App',
-      description: 'An interactive streaming and media content application engineered with a sleek modern interface, real-time media feeds, categorized channels, and ultra-smooth fluid navigation.',
-      previewText: '📺 Media Interface Engine with ambient player controls, adaptive video grid, and responsive dark glass aesthetic.',
-      techStack: ['React', 'JavaScript', 'HTML5', 'CSS3', 'Media Stream API', 'UI/UX Design'],
+      description:
+        'An interactive streaming and media application built with a responsive channel grid, media feed navigation, and dark-mode player controls.',
+      previewText:
+        'Media interface engine supporting categorized channel feeds, adaptive video layouts, and keyboard-friendly channel browsing.',
+      highlights: [
+        'Categorized channel grid built with React components and Media Stream API controls.',
+        'Responsive dark-mode video viewport with keyboard-navigable channel switching.',
+        'Companion Android APK release repository maintained alongside the web client.',
+      ],
+      techStack: ['React', 'JavaScript', 'HTML5', 'CSS3', 'Media Stream API'],
       isPrivate: false,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/PichiTv',
+      githubUrl: `${GITHUB_BASE}/PichiTv`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani/PichiPie_Tv_Apk-Only',
-      secondaryLabel: 'Download APK Release'
+      secondaryUrl: `${GITHUB_BASE}/PichiPie_Tv_Apk-Only`,
+      secondaryLabel: 'APK Release Repo',
     },
     pichicrm: {
-      tag: 'Digital Product • 02',
+      tag: 'Digital product · 02',
       title: 'PichiCRM — Client & Workflow Platform',
-      description: 'A comprehensive CRM and business pipeline application designed to organize client communications, track deal stages, manage invoices, and provide real-time sales visibility in one centralized dashboard.',
-      previewText: '💼 Interactive Kanban stages, customer lifetime analytics, automated task reminders, and high-clarity data tables.',
-      techStack: ['JavaScript', 'HTML5/CSS3', 'Data Pipelines', 'REST API', 'Chart.js', 'Figma'],
+      description:
+        'A centralized CRM and workflow platform for tracking deal stages, organizing client communications, managing invoices, and monitoring pipeline totals.',
+      previewText:
+        'Kanban deal stages, structured client records, automated follow-up reminders, and tabular revenue reporting.',
+      highlights: [
+        'Kanban pipeline board tracking deal progression across client stages.',
+        'Structured contact directories paired with follow-up reminders and invoice logs.',
+        'Revenue and pipeline totals rendered with Chart.js visualizations and REST endpoints.',
+      ],
+      techStack: ['JavaScript', 'HTML5', 'CSS3', 'REST API', 'Chart.js', 'Figma'],
       isPrivate: true,
-      privateNotice: 'Proprietary enterprise CRM built for client operations. The source code, client schemas, and production database are protected under non-disclosure agreements (NDA). System architecture breakdown and code samples are available upon request.',
-      inquirySubject: 'Architecture Walkthrough for PichiCRM'
+      privateNotice:
+        'Proprietary client CRM protected under non-disclosure agreements (NDA). Architecture walkthroughs and redacted samples are available on request.',
+      inquirySubject: 'Architecture walkthrough for PichiCRM',
     },
     pichinote: {
-      tag: 'Digital Product • 03',
+      tag: 'Digital product · 03',
       title: 'PichiNote — Private Offline Audio Notebook',
-      description: 'A privacy-first personal audio notebook engineered for capturing voice memos, ambient thoughts, and structured notes completely offline with zero third-party data transmission.',
-      previewText: '🎙️ Local-first audio engine, offline playback visualizer, encrypted local storage, and instant transcription workflows.',
-      techStack: ['JavaScript', 'Web Audio API', 'IndexedDB', 'HTML5/CSS3', 'Privacy Architecture'],
+      description:
+        'A privacy-first local audio notebook engineered for capturing voice memos and structured notes completely offline without external server sync.',
+      previewText:
+        'Browser-native Web Audio recording, real-time waveform rendering, and persistent local storage via IndexedDB.',
+      highlights: [
+        'Zero-backend capture pipeline keeping voice memos and notes local inside IndexedDB.',
+        'Live Web Audio API microphone capture with real-time waveform visualization.',
+        'Works offline directly in the browser without external telemetry or account sync.',
+      ],
+      techStack: ['JavaScript', 'Web Audio API', 'IndexedDB', 'HTML5', 'CSS3'],
       isPrivate: false,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/PichiNote-Private-Offline-Audio-Notebook',
+      githubUrl: `${GITHUB_BASE}/PichiNote-Private-Offline-Audio-Notebook`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani',
-      secondaryLabel: 'Explore Open Source'
-    },
-    pichiscan: {
-      tag: 'Digital Product • 03',
-      title: 'PichiNote — Private Offline Audio Notebook',
-      description: 'A privacy-first personal audio notebook engineered for capturing voice memos, ambient thoughts, and structured notes completely offline with zero third-party data transmission.',
-      previewText: '🎙️ Local-first audio engine, offline playback visualizer, encrypted local storage, and instant transcription workflows.',
-      techStack: ['JavaScript', 'Web Audio API', 'IndexedDB', 'HTML5/CSS3', 'Privacy Architecture'],
-      isPrivate: false,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/PichiNote-Private-Offline-Audio-Notebook',
-      demoLabel: 'View on GitHub',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani',
-      secondaryLabel: 'Explore Open Source'
+      secondaryUrl: GITHUB_BASE,
+      secondaryLabel: 'All repositories',
     },
     ecommerce: {
-      tag: 'Website Development • 01',
+      tag: 'Web platform · 01',
       title: 'E-commerce Platforms & Stores',
-      description: 'Custom e-commerce platforms engineered for conversion, fast load times, dynamic product filtering, seamless shopping carts, and secure checkout experiences.',
-      previewText: '🛒 High-converting product catalogs, intuitive cart workflows, mobile-optimized checkout, and payment gateways.',
-      techStack: ['WordPress / WooCommerce', 'JavaScript', 'Responsive CSS', 'SEO Optimization'],
+      description:
+        'Custom e-commerce storefronts engineered for fast page loads, dynamic product filtering, persistent shopping carts, and clean checkout flows.',
+      previewText:
+        'Responsive product catalogs, cart state management, mobile-ready checkout screens, and structured SEO metadata.',
+      highlights: [
+        'Dynamic category filtering and persistent cart state built on WooCommerce and JavaScript.',
+        'Mobile-optimized checkout screens tuned for clean navigation and fast loading.',
+        'Structured product metadata and clean URLs for search visibility.',
+      ],
+      techStack: ['WordPress', 'WooCommerce', 'JavaScript', 'CSS3', 'SEO'],
       isPrivate: false,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/E-Commerce-Website',
+      githubUrl: `${GITHUB_BASE}/E-Commerce-Website`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani',
-      secondaryLabel: 'More Web Projects'
+      secondaryUrl: GITHUB_BASE,
+      secondaryLabel: 'More web projects',
     },
     personal: {
-      tag: 'Website Development • 02',
+      tag: 'Web platform · 02',
       title: 'Personal & Portfolio Websites',
-      description: 'Distinctive personal branding and portfolio websites designed with high-end glassmorphism, smooth animations, and memorable storytelling.',
-      previewText: '👤 Interactive portfolios, custom monogram branding, responsive docks, and contact terminals.',
-      techStack: ['HTML5', 'CSS3 Glassmorphism', 'Vanilla JS', 'Three.js'],
+      description:
+        'Custom personal branding and portfolio websites focused on clear information architecture, WCAG accessibility, and zero-dependency performance.',
+      previewText:
+        'Responsive navigation rails, light and dark theme tokens, interactive case-study dialogs, and hardened contact APIs.',
+      highlights: [
+        'WCAG-checked dark and warm-paper light design tokens with zero-FOUC theme toggle.',
+        'Responsive desktop rail and mobile drawer navigation paired with project dialogs.',
+        'Hardened Node.js and Vercel contact API enforcing origin checks and rate limits.',
+      ],
+      techStack: ['HTML5', 'CSS3', 'Vanilla JS', 'Node.js'],
       isPrivate: false,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/mohammad-rabius-sani.github.io',
+      githubUrl: `${GITHUB_BASE}/rabius-sani-portfolio`,
       demoLabel: 'View on GitHub',
       secondaryUrl: 'https://rabiussani.me/',
-      secondaryLabel: 'Visit Live Site (rabiussani.me)'
+      secondaryLabel: 'Visit live site',
     },
     educational: {
-      tag: 'Website Development • 03',
+      tag: 'Web platform · 03',
       title: 'Educational Websites & Portals',
-      description: 'Academic platforms and learning resource hubs crafted to make coursework, educational materials, and student interaction clear and accessible.',
-      previewText: '🎓 Course syllabus viewers, downloadable learning modules, and academic announcement boards.',
+      description:
+        'Academic resource hubs designed to keep course syllabi, downloadable study materials, and student notices clear and easy to navigate.',
+      previewText:
+        'Structured course directories, syllabus viewers, downloadable learning packets, and announcement feeds.',
+      highlights: [
+        'Organized course directories separating syllabi, study packets, and notices.',
+        'Accessible typography and responsive layout across phone and desktop screens.',
+        'Role-scoped portal structure keeping restricted student sections protected.',
+      ],
       techStack: ['WordPress', 'HTML5', 'CSS3', 'Responsive Design'],
       isPrivate: true,
-      privateNotice: 'Custom academic web portal deployed for private educational institutions. Contains institutional syllabus structures and restricted student portal modules. Full case study and architecture breakdown available upon consultation.',
-      inquirySubject: 'Case Study Request for Educational Portal'
+      privateNotice:
+        'Deployed for private educational institutions with restricted student portal sections. Case study details available upon request.',
+      inquirySubject: 'Case study request for Educational Portal',
     },
     organizational: {
-      tag: 'Website Development • 04',
-      title: 'Organizational & NGO Websites',
-      description: 'Institutional websites built for non-profits and professional organizations, emphasizing structured records, programs, public notices, and governance credibility.',
-      previewText: '🏛️ Program archives, administrative documentation, news bulletins, and stakeholder directories.',
+      tag: 'Web platform · 04',
+      title: 'Organizational & Institutional Websites',
+      description:
+        'Institutional web platforms built around structured records, program archives, public notices, and clear governance directories.',
+      previewText:
+        'Program documentation archives, administrative directories, news bulletins, and role-based publishing workflows.',
+      highlights: [
+        'Searchable archives for program records, circulars, and governance notices.',
+        'Role-based WordPress editorial publishing for administrative teams.',
+        'Hardened hosting and security maintenance for continuous institutional operations.',
+      ],
       techStack: ['WordPress', 'Web Operations', 'Content Management', 'Security'],
       isPrivate: true,
-      privateNotice: 'Production website developed for non-profit and institutional organizations. Live system credentials and source files are private to safeguard administrative transparency and donor records.',
-      inquirySubject: 'Consultation for Organizational & NGO Platform'
+      privateNotice:
+        'Production platform maintained for institutional operations. Credentials and internal records remain private.',
+      inquirySubject: 'Consultation for Organizational Platform',
     },
     wordpress: {
-      tag: 'Website Development • 05',
-      title: 'Custom WordPress Projects',
-      description: 'Tailored WordPress solutions, including custom theme architecture, ACF dynamic fields, performance optimization, and clean admin experiences.',
-      previewText: '🌐 Custom CMS layouts, lightweight assets, dynamic taxonomies, and SEO structure.',
+      tag: 'Web platform · 05',
+      title: 'Custom WordPress Builds',
+      description:
+        'Tailored WordPress themes using custom PHP templates, ACF dynamic fields, asset optimization, and clean editorial admin screens.',
+      previewText:
+        'Custom CMS layouts, lean template hierarchies, structured taxonomies, and technical SEO setup.',
+      highlights: [
+        'Hand-built PHP template hierarchies and structured custom taxonomies.',
+        'Lean asset loading without heavy multipurpose page-builder bloat.',
+        'Clean ACF editorial workflows tailored for non-technical content teams.',
+      ],
       techStack: ['WordPress', 'PHP', 'HTML5', 'CSS3', 'MySQL'],
       isPrivate: true,
-      privateNotice: 'Client-commissioned bespoke WordPress themes built with custom PHP templates and ACF Pro architectures. Repositories are private to preserve commercial licensing.',
-      inquirySubject: 'WordPress Theme Development Inquiry'
+      privateNotice:
+        'Client-commissioned custom themes and ACF architectures. Source repositories remain private under commercial agreements.',
+      inquirySubject: 'WordPress development inquiry',
     },
-    excel: {
-      tag: 'Data Analytics • 01',
-      title: 'Excel Analysis & Dashboards',
-      description: 'Advanced spreadsheets, automated calculation models, dynamic pivot tables, and executive KPI summary sheets transforming raw data into actionable summaries.',
-      previewText: '📈 Automated formula workflows, scenario modeling, interactive slicers, and summary charts.',
-      techStack: ['Microsoft Excel', 'Advanced Formulas', 'Pivot Tables', 'Data Modeling', 'VBA'],
+    bike_sales: {
+      tag: 'BI & Excel · 01',
+      title: 'Bike Sales Executive Dashboard (.xlsx)',
+      description:
+        'Structured Excel workbook turning transactional cycling retail data into interactive regional, age-bracket, and channel KPI views.',
+      previewText:
+        'Multi-sheet Excel data model combining lookup normalization, pivot tables, slicers, and automated executive charts.',
+      highlights: [
+        'Cleaned transactional ledger with standardized age brackets and commute segments.',
+        'Multi-pivot regional KPI summary driven by interactive timeline and demographic slicers.',
+        'Automated executive chart sheet highlighting high-conversion buyer cohorts.',
+      ],
+      techStack: ['Microsoft Excel', 'Pivot Tables', 'Slicers', 'Data Cleaning'],
       isPrivate: false,
       isData: true,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/Bike-Sales-Analysis',
-      demoLabel: 'Bike Sales Repo (.xlsx)',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani/Vrinda-Store-Data-Analysis',
-      secondaryLabel: 'Vrinda Store Analysis'
+      githubUrl: `${GITHUB_BASE}/Bike-Sales-Analysis`,
+      demoLabel: 'View Repository (.xlsx)',
+      secondaryUrl: `${GITHUB_BASE}/Vrinda-Store-Data-Analysis`,
+      secondaryLabel: 'Vrinda Store Workbook',
     },
-    powerbi: {
-      tag: 'Data Analytics • 02',
-      title: 'Power BI Business Reports',
-      description: 'Multi-page visual analytics dashboards with drill-through parameters, relationship modeling, and executive KPI trackers delivering deep business intelligence.',
-      previewText: '📊 Interactive business intelligence stories, KPI cards, trend comparisons, and geographic maps.',
-      techStack: ['Power BI', 'DAX', 'Power Query', 'Data Visualization', 'SQL'],
+    vrinda_store: {
+      tag: 'BI & Excel · 02',
+      title: 'Vrinda Store Annual Sales Analysis (.xlsx)',
+      description:
+        'Annual e-commerce apparel workbook evaluating order fulfillment channels, customer demographics, and monthly revenue pacing.',
+      previewText:
+        'Cleaned order logs structured into interactive Excel views comparing Amazon, Flipkart, Myntra, and direct sales performance.',
+      highlights: [
+        'Annual order log normalization across Amazon, Flipkart, Myntra, and direct channels.',
+        'Monthly revenue and order volume pacing across gender and age segments.',
+        'Order-status breakdown isolating delivered, cancelled, and returned shares.',
+      ],
+      techStack: ['Microsoft Excel', 'Formulas', 'Pivot Reporting', 'KPI Tracking'],
       isPrivate: false,
       isData: true,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/Car-Sales-Dashboard',
-      demoLabel: 'Car Sales Repo (.pbix)',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani/-Mobile-Sales-Dashboard-Power-BI-',
-      secondaryLabel: 'Mobile Sales Report'
+      githubUrl: `${GITHUB_BASE}/Vrinda-Store-Data-Analysis`,
+      demoLabel: 'View Repository (.xlsx)',
+      secondaryUrl: `${GITHUB_BASE}/Bike-Sales-Analysis`,
+      secondaryLabel: 'Bike Sales Workbook',
     },
-    sql: {
-      tag: 'Data Analytics • 03',
-      title: 'SQL Relational Queries & Database Design',
-      description: 'Structured database queries, complex joins, data cleansing, aggregations, and performance-tuned relational schemas across business databases.',
-      previewText: '🗄️ Relational database design, query optimization, aggregated metrics, and reporting views.',
-      techStack: ['SQL', 'MySQL', 'BigQuery', 'Data Cleaning', 'Data Architecture'],
+    car_sales: {
+      tag: 'BI & Excel · 03',
+      title: 'Car Sales Power BI Dashboard (.pbix)',
+      description:
+        'Interactive Power BI executive report featuring relational schema design, custom DAX measures, and dealer-level drill-through pages.',
+      previewText:
+        'Year-to-date automotive unit sales, body-style revenue mix, and regional dealer trend analysis powered by Power Query & DAX.',
+      highlights: [
+        'Star-schema Power BI model shaped in Power Query for dealer and body-style slicing.',
+        'Custom DAX measures comparing YTD unit volume, average price, and revenue deltas.',
+        'Interactive drill-through reporting by regional showroom and vehicle category.',
+      ],
+      techStack: ['Power BI', 'DAX', 'Power Query', 'Star Schema'],
       isPrivate: false,
       isData: true,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/Music-Store-Data-Analysis',
-      demoLabel: 'Music Store SQL Queries',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani/Titanic-Dataset-Analysis',
-      secondaryLabel: 'Titanic EDA Queries'
+      githubUrl: `${GITHUB_BASE}/Car-Sales-Dashboard`,
+      demoLabel: 'View Repository (.pbix)',
+      secondaryUrl: `${GITHUB_BASE}/-Mobile-Sales-Dashboard-Power-BI-`,
+      secondaryLabel: 'Mobile Sales Report',
     },
-    sales: {
-      tag: 'Data Analytics • 04',
-      title: 'Sales & Business Performance Analysis',
-      description: 'In-depth sales metrics, customer cohorts, product performance comparisons, and predictive trend analysis supporting strategic decisions.',
-      previewText: '📊 Revenue projections, retention analysis, channel attribution, and profitability indicators.',
-      techStack: ['Excel', 'Power BI', 'Google Sheets', 'Looker Studio'],
+    mobile_sales: {
+      tag: 'BI & Excel · 04',
+      title: 'Mobile Sales Report — Power BI (.pbix)',
+      description:
+        'Multi-page Power BI intelligence dashboard monitoring handset brand market share, pricing tiers, and regional payment preferences.',
+      previewText:
+        'Interactive brand comparisons, average selling price tracking, and dynamic filtering parameters inside Power BI.',
+      highlights: [
+        'Brand market-share and average selling price (ASP) comparison visuals.',
+        'Regional payment method breakdown across city tiers and price bands.',
+        'Dynamic parameter filtering for multi-page executive exploration in Power BI.',
+      ],
+      techStack: ['Power BI', 'DAX', 'Data Modeling', 'KPI Visualization'],
       isPrivate: false,
       isData: true,
-      githubUrl: 'https://github.com/mohammad-rabius-sani/SuperStore-Sales-Data',
-      demoLabel: 'SuperStore Sales Repo',
-      secondaryUrl: 'https://github.com/mohammad-rabius-sani/Madhav-Store-Ecommerce-Data',
-      secondaryLabel: 'Madhav Store Dataset'
-    }
+      githubUrl: `${GITHUB_BASE}/-Mobile-Sales-Dashboard-Power-BI-`,
+      demoLabel: 'View Repository (.pbix)',
+      secondaryUrl: `${GITHUB_BASE}/Car-Sales-Dashboard`,
+      secondaryLabel: 'Car Sales Dashboard',
+    },
+    music_store_sql: {
+      tag: 'SQL & Data · 01',
+      title: 'Music Store Relational SQL Analysis',
+      description:
+        'Multi-table PostgreSQL / MySQL exploratory query suite answering customer lifetime value, genre popularity, and regional billing questions.',
+      previewText:
+        'CTEs, window functions, nested joins, and revenue ranking queries across normalized invoice and catalog schemas.',
+      highlights: [
+        'Normalized multi-table joins across invoice, customer, track, album, and artist tables.',
+        'Common Table Expressions (CTEs) and window functions ranking top spenders per country.',
+        'Genre demand and billing city aggregations answering structured business questions.',
+      ],
+      techStack: ['SQL', 'MySQL', 'CTEs & Window Functions', 'Schema Joins'],
+      isPrivate: false,
+      isData: true,
+      githubUrl: `${GITHUB_BASE}/Music-Store-Data-Analysis`,
+      demoLabel: 'View SQL Queries',
+      secondaryUrl: `${GITHUB_BASE}/Titanic-Dataset-Analysis`,
+      secondaryLabel: 'Titanic EDA Repo',
+    },
+    titanic_eda: {
+      tag: 'SQL & Data · 02',
+      title: 'Titanic Dataset Exploratory Data Analysis',
+      description:
+        'Structured exploratory analysis examining survival distributions, passenger classes, embarkation cohorts, and missing-value imputation.',
+      previewText:
+        'Reproducible SQL/spreadsheet cohort aggregations surfacing statistical survival factors across fare tiers and family groups.',
+      highlights: [
+        'Missing-value auditing and embarkation/cabin cleaning rules prior to aggregation.',
+        'Survival rate segmentation across passenger class, fare tier, and family size.',
+        'Reproducible cohort tables highlighting demographic outcome distributions.',
+      ],
+      techStack: ['SQL', 'EDA', 'Data Cleaning', 'Cohort Grouping'],
+      isPrivate: false,
+      isData: true,
+      githubUrl: `${GITHUB_BASE}/Titanic-Dataset-Analysis`,
+      demoLabel: 'View EDA Repo',
+      secondaryUrl: `${GITHUB_BASE}/Music-Store-Data-Analysis`,
+      secondaryLabel: 'Music Store SQL',
+    },
+    superstore_sales: {
+      tag: 'SQL & Data · 03',
+      title: 'SuperStore Commercial Sales Analytics',
+      description:
+        'End-to-end commercial dataset analysis breaking down category profitability, discount leakage, and shipping mode turnaround.',
+      previewText:
+        'Profit-margin segmentation, sub-category loss detection, and regional performance trends for retail operations.',
+      highlights: [
+        'Sub-category margin audit pinpointing discount thresholds driving negative profit.',
+        'Shipping-mode turnaround and regional revenue comparisons across customer segments.',
+        'Executive KPI views built across Excel, Power BI, and Looker Studio.',
+      ],
+      techStack: ['Excel', 'Power BI', 'Looker Studio', 'Margin Analysis'],
+      isPrivate: false,
+      isData: true,
+      githubUrl: `${GITHUB_BASE}/SuperStore-Sales-Data`,
+      demoLabel: 'View Analysis Repo',
+      secondaryUrl: `${GITHUB_BASE}/Madhav-Store-Ecommerce-Data`,
+      secondaryLabel: 'Madhav Store Data',
+    },
+    madhav_store: {
+      tag: 'SQL & Data · 04',
+      title: 'Madhav Store E-Commerce Dataset',
+      description:
+        'Commercial e-commerce order and customer cohort workbook tracking seasonal order peaks, category contribution, and state-level volume.',
+      previewText:
+        'Profitability breakdown, payment method distribution, and quarterly target variance across online retail SKUs.',
+      highlights: [
+        'Quarterly target variance and seasonal peak tracking across online retail SKUs.',
+        'State-level order volume and category profit contribution analysis.',
+        'Payment mode distribution comparing COD, UPI, card, and EMI order shares.',
+      ],
+      techStack: ['Excel', 'Google Sheets', 'Power BI', 'Cohort Metrics'],
+      isPrivate: false,
+      isData: true,
+      githubUrl: `${GITHUB_BASE}/Madhav-Store-Ecommerce-Data`,
+      demoLabel: 'View Analysis Repo',
+      secondaryUrl: `${GITHUB_BASE}/SuperStore-Sales-Data`,
+      secondaryLabel: 'SuperStore Sales',
+    },
   };
 
   const modalOverlay = document.getElementById('showcaseModal');
@@ -389,15 +893,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalTitle = document.getElementById('modalTitle');
   const modalDesc = document.getElementById('modalDesc');
   const modalPreview = document.getElementById('modalPreviewText');
+  const modalHighlights = document.getElementById('modalHighlights');
   const modalTechStack = document.getElementById('modalTechStack');
   const modalNoticeSlot = document.getElementById('modalNoticeSlot');
   const modalActions = document.getElementById('modalActions');
   const modalCloseBtn = document.getElementById('modalCloseBtn');
-
-  const githubSvg = `<svg viewBox="0 0 24 24" style="width:16px; height:16px; fill:currentColor;"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
-  const externalSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>`;
-  const lockSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
-  const chatSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
 
   function openShowcase(projectKey) {
     const data = projectDatabase[projectKey];
@@ -408,90 +908,90 @@ document.addEventListener('DOMContentLoaded', () => {
     modalDesc.textContent = data.description;
     modalPreview.textContent = data.previewText;
 
-    // Status Badge in Header
-    if (modalStatusBadge) {
-      if (data.isPrivate) {
-        modalStatusBadge.innerHTML = `<span class="modal-status-pill client-protected">${lockSvg} Private Client Codebase (NDA)</span>`;
-      } else if (data.isData) {
-        modalStatusBadge.innerHTML = `<span class="modal-status-pill open-source">${githubSvg} Open Dataset & Codebase</span>`;
+    if (modalHighlights) {
+      modalHighlights.innerHTML = '';
+      if (Array.isArray(data.highlights) && data.highlights.length > 0) {
+        data.highlights.forEach((point) => {
+          const li = document.createElement('li');
+          li.textContent = point;
+          modalHighlights.appendChild(li);
+        });
+        modalHighlights.hidden = false;
       } else {
-        modalStatusBadge.innerHTML = `<span class="modal-status-pill open-source">${githubSvg} Public GitHub Repository</span>`;
+        modalHighlights.hidden = true;
       }
     }
 
-    // Tech Stack Badges
+    if (modalStatusBadge) {
+      if (data.isPrivate) {
+        modalStatusBadge.innerHTML = `<span class="modal-status-pill client-protected">${svgUse('icon-lock', 14)}<span>Private client codebase (NDA)</span></span>`;
+      } else if (data.isData) {
+        modalStatusBadge.innerHTML = `<span class="modal-status-pill open-source">${svgUse('icon-github', 14)}<span>Open dataset &amp; code</span></span>`;
+      } else {
+        modalStatusBadge.innerHTML = `<span class="modal-status-pill open-source">${svgUse('icon-github', 14)}<span>Public GitHub repository</span></span>`;
+      }
+    }
+
     modalTechStack.innerHTML = '';
     data.techStack.forEach((tech) => {
       const pill = document.createElement('span');
-      pill.className = 'tech-badge';
+      pill.className = 'tech-chip';
       pill.textContent = tech;
       modalTechStack.appendChild(pill);
     });
 
-    // Private Notice Slot
     if (modalNoticeSlot) {
+      modalNoticeSlot.innerHTML = '';
       if (data.isPrivate) {
-        modalNoticeSlot.innerHTML = `
-          <div class="modal-private-card">
-            <div class="modal-private-header">
-              <span class="modal-lock-pill">${lockSvg} Confidential Client Project</span>
-              <span class="modal-nda-tag">Protected Under NDA</span>
-            </div>
-            <p class="modal-private-desc">${data.privateNotice}</p>
-          </div>
-        `;
-      } else {
-        modalNoticeSlot.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'modal-private-card';
+        card.innerHTML = `<div class="modal-private-header"><span class="modal-lock-pill">${svgUse('icon-lock', 14)}<span>Confidential client project</span></span><span class="modal-nda-tag">Protected under NDA</span></div>`;
+        const p = document.createElement('p');
+        p.className = 'modal-private-desc';
+        p.textContent = data.privateNotice;
+        card.appendChild(p);
+        modalNoticeSlot.appendChild(card);
       }
     }
 
-    // Dynamic Action Buttons
     if (modalActions) {
       modalActions.innerHTML = '';
-
       if (data.isPrivate) {
-        // Smart handling for private projects
         const walkthroughBtn = document.createElement('a');
         walkthroughBtn.href = '#contact';
-        walkthroughBtn.className = 'btn-primary modal-contact-trigger';
-        walkthroughBtn.style.cssText = 'padding:10px 20px; font-size:0.88rem; cursor:pointer;';
-        walkthroughBtn.innerHTML = `${chatSvg}<span>Request Architecture Walkthrough</span>`;
+        walkthroughBtn.className = 'btn-primary';
+        walkthroughBtn.textContent = 'Request walkthrough';
         walkthroughBtn.addEventListener('click', (e) => {
           e.preventDefault();
-          closeShowcase();
+          closeDialogOverlay(modalOverlay, { restoreFocus: false });
           const contactSec = document.getElementById('contact');
-          if (contactSec) {
-            contactSec.scrollIntoView({ behavior: 'smooth' });
-          }
-          const subjInput = document.getElementById('formSubject');
+          if (contactSec) contactSec.scrollIntoView({ behavior: 'smooth' });
           const msgInput = document.getElementById('formMessage');
-          if (subjInput) {
-            subjInput.value = data.inquirySubject || `Inquiry regarding ${data.title}`;
-          }
           if (msgInput) {
-            msgInput.focus();
+            if (!msgInput.value.trim()) {
+              msgInput.value = `Hi Rabius, I would like to request a walkthrough of ${data.title}.`;
+            }
+            setTimeout(() => msgInput.focus(), 250);
           }
         });
 
-        const githubProfileBtn = document.createElement('a');
-        githubProfileBtn.href = 'https://github.com/mohammad-rabius-sani';
-        githubProfileBtn.target = '_blank';
-        githubProfileBtn.rel = 'noopener noreferrer';
-        githubProfileBtn.className = 'btn-secondary';
-        githubProfileBtn.style.cssText = 'padding:10px 20px; font-size:0.88rem;';
-        githubProfileBtn.innerHTML = `${githubSvg}<span>Explore GitHub Profile</span>`;
+        const profileBtn = document.createElement('a');
+        profileBtn.href = GITHUB_BASE;
+        profileBtn.target = '_blank';
+        profileBtn.rel = 'noopener noreferrer';
+        profileBtn.className = 'btn-secondary';
+        profileBtn.innerHTML = `${svgUse('icon-github', 16)}<span>GitHub profile</span>`;
 
         modalActions.appendChild(walkthroughBtn);
-        modalActions.appendChild(githubProfileBtn);
+        modalActions.appendChild(profileBtn);
       } else {
-        // Public project with verified GitHub repo
         const primaryBtn = document.createElement('a');
-        primaryBtn.href = data.githubUrl || 'https://github.com/mohammad-rabius-sani';
+        primaryBtn.href = data.githubUrl || GITHUB_BASE;
         primaryBtn.target = '_blank';
         primaryBtn.rel = 'noopener noreferrer';
         primaryBtn.className = 'btn-primary';
-        primaryBtn.style.cssText = 'padding:10px 20px; font-size:0.88rem;';
-        primaryBtn.innerHTML = `${githubSvg}<span>${data.demoLabel || 'View on GitHub'}</span>`;
+        primaryBtn.innerHTML = `${svgUse('icon-github', 16)}<span></span>`;
+        primaryBtn.querySelector('span').textContent = data.demoLabel || 'View on GitHub';
         modalActions.appendChild(primaryBtn);
 
         if (data.secondaryUrl) {
@@ -500,82 +1000,44 @@ document.addEventListener('DOMContentLoaded', () => {
           secondaryBtn.target = '_blank';
           secondaryBtn.rel = 'noopener noreferrer';
           secondaryBtn.className = 'btn-secondary';
-          secondaryBtn.style.cssText = 'padding:10px 20px; font-size:0.88rem;';
-          secondaryBtn.innerHTML = `${externalSvg}<span>${data.secondaryLabel || 'Live Preview'}</span>`;
+          secondaryBtn.innerHTML = `${svgUse('icon-external', 16)}<span></span>`;
+          secondaryBtn.querySelector('span').textContent = data.secondaryLabel || 'Live preview';
           modalActions.appendChild(secondaryBtn);
         }
       }
     }
 
-    modalOverlay.removeAttribute('inert');
-    modalOverlay.setAttribute('aria-hidden', 'false');
-    modalOverlay.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeShowcase() {
-    if (!modalOverlay) return;
-    modalOverlay.classList.remove('active');
-    modalOverlay.setAttribute('inert', '');
-    modalOverlay.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    openDialogOverlay(modalOverlay, modalCloseBtn);
   }
 
   document.querySelectorAll('[data-showcase]').forEach((trigger) => {
     trigger.addEventListener('click', (e) => {
       e.preventDefault();
-      const key = trigger.getAttribute('data-showcase');
-      openShowcase(key);
+      openShowcase(trigger.getAttribute('data-showcase'));
     });
   });
 
   if (modalCloseBtn) {
-    modalCloseBtn.addEventListener('click', closeShowcase);
+    modalCloseBtn.addEventListener('click', () => closeDialogOverlay(modalOverlay));
   }
-
   if (modalOverlay) {
     modalOverlay.addEventListener('click', (e) => {
-      if (e.target === modalOverlay) {
-        closeShowcase();
-      }
+      if (e.target === modalOverlay) closeDialogOverlay(modalOverlay);
     });
   }
 
   /* --------------------------------------------------------------------------
-     5. Showcase Modal Escape Handler & Success Modal Escape Handler
-     -------------------------------------------------------------------------- */
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const cvModal = document.getElementById('cvPreviewModal');
-      if (cvModal && cvModal.classList.contains('active')) {
-        closeCvModal();
-        return;
-      }
-      const successModal = document.getElementById('contactSuccessModal');
-      if (successModal && successModal.classList.contains('active')) {
-        closeSuccessModal();
-        return;
-      }
-      if (modalOverlay && modalOverlay.classList.contains('active')) {
-        closeShowcase();
-      }
-    }
-  });
-
-  /* --------------------------------------------------------------------------
-     6. Contact Form Validation, Submission & Animated Success Modal
+     7. Contact Form Validation, Submission & Success Modal
      -------------------------------------------------------------------------- */
   const contactForm = document.getElementById('contactForm');
   const btnSubmit = document.getElementById('btnSubmitForm');
   const nameInput = document.getElementById('formName');
   const emailInput = document.getElementById('formEmail');
-  const subjectInput = document.getElementById('formSubject');
   const messageInput = document.getElementById('formMessage');
   const hpInput = document.getElementById('rs_hp_website');
 
   const nameError = document.getElementById('formNameError');
   const emailError = document.getElementById('formEmailError');
-  const subjectError = document.getElementById('formSubjectError');
   const messageError = document.getElementById('formMessageError');
   const formAlert = document.getElementById('contactFormAlert');
 
@@ -583,56 +1045,56 @@ document.addEventListener('DOMContentLoaded', () => {
   const successModalCloseBtn = document.getElementById('successModalCloseBtn');
   const successModalActionBtn = document.getElementById('successModalActionBtn');
 
-  // Record form mount timestamp for bot interaction speed detection
   const formRenderTime = Date.now();
 
   function openSuccessModal() {
     if (!successModal) return;
-    // Retrigger checkmark draw animation
     const circle = successModal.querySelector('.checkmark-circle');
     const check = successModal.querySelector('.checkmark-check');
-    if (circle) {
-      circle.style.animation = 'none';
-      void circle.offsetHeight;
-      circle.style.animation = '';
-    }
-    if (check) {
-      check.style.animation = 'none';
-      void check.offsetHeight;
-      check.style.animation = '';
-    }
-
-    successModal.removeAttribute('inert');
-    successModal.setAttribute('aria-hidden', 'false');
-    successModal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-
-    if (successModalActionBtn) {
-      setTimeout(() => successModalActionBtn.focus(), 50);
-    }
-  }
-
-  function closeSuccessModal() {
-    if (!successModal) return;
-    successModal.classList.remove('active');
-    successModal.setAttribute('inert', '');
-    successModal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-    if (btnSubmit) btnSubmit.focus();
+    [circle, check].forEach((el) => {
+      if (el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      }
+    });
+    openDialogOverlay(successModal, successModalActionBtn);
   }
 
   if (successModalCloseBtn) {
-    successModalCloseBtn.addEventListener('click', closeSuccessModal);
+    successModalCloseBtn.addEventListener('click', () => closeDialogOverlay(successModal));
   }
   if (successModalActionBtn) {
-    successModalActionBtn.addEventListener('click', closeSuccessModal);
+    successModalActionBtn.addEventListener('click', () => closeDialogOverlay(successModal));
   }
   if (successModal) {
     successModal.addEventListener('click', (e) => {
-      if (e.target === successModal) {
-        closeSuccessModal();
-      }
+      if (e.target === successModal) closeDialogOverlay(successModal);
     });
+  }
+
+  function showFormAlert(variant, leadText, detailText, includeMailFallback = false) {
+    if (!formAlert) return;
+    formAlert.className = `form-alert-banner ${variant}`;
+    formAlert.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    const body = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = `${leadText} `;
+    body.appendChild(strong);
+    body.appendChild(document.createTextNode(detailText));
+    if (includeMailFallback) {
+      body.appendChild(document.createTextNode(' You can also email '));
+      const mailLink = document.createElement('a');
+      mailLink.href = 'mailto:mr.rabiussani@gmail.com';
+      mailLink.textContent = 'mr.rabiussani@gmail.com';
+      mailLink.style.color = 'inherit';
+      body.appendChild(mailLink);
+      body.appendChild(document.createTextNode('.'));
+    }
+    formAlert.appendChild(body);
+    formAlert.style.display = 'flex';
+    formAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function clearFieldError(input, errorEl) {
@@ -660,7 +1122,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function clearAllErrors() {
     clearFieldError(nameInput, nameError);
     clearFieldError(emailInput, emailError);
-    clearFieldError(subjectInput, subjectError);
     clearFieldError(messageInput, messageError);
     if (formAlert) {
       formAlert.style.display = 'none';
@@ -669,42 +1130,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  if (nameInput) {
-    nameInput.addEventListener('input', () => clearFieldError(nameInput, nameError));
-  }
-  if (emailInput) {
-    emailInput.addEventListener('input', () => clearFieldError(emailInput, emailError));
-  }
-  if (subjectInput) {
-    subjectInput.addEventListener('input', () => clearFieldError(subjectInput, subjectError));
-  }
-  if (messageInput) {
-    messageInput.addEventListener('input', () => clearFieldError(messageInput, messageError));
-  }
+  [
+    [nameInput, nameError],
+    [emailInput, emailError],
+    [messageInput, messageError],
+  ].forEach(([input, errEl]) => {
+    if (input) {
+      input.addEventListener('input', () => clearFieldError(input, errEl));
+    }
+  });
 
   if (contactForm && btnSubmit) {
     contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAllErrors();
 
-      // Check 30s Client Submission Cooldown
       const lastSubmitTs = parseInt(sessionStorage.getItem('rs_last_submit_ts') || '0', 10);
       const secondsSinceLast = Math.floor((Date.now() - lastSubmitTs) / 1000);
-      if (secondsSinceLast < 30) {
+      if (lastSubmitTs > 0 && secondsSinceLast < 30) {
         const remainingWait = 30 - secondsSinceLast;
-        if (formAlert) {
-          formAlert.className = 'form-alert-banner warning';
-          formAlert.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <div><strong>Cooldown active:</strong> Please wait ${remainingWait} second${remainingWait === 1 ? '' : 's'} before submitting another message.</div>
-          `;
-          formAlert.style.display = 'flex';
-          formAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+        showFormAlert(
+          'warning',
+          'Cooldown active:',
+          `Please wait ${remainingWait} second${remainingWait === 1 ? '' : 's'} before sending another message.`
+        );
         return;
       }
 
-      // Field Validation
       let isValid = true;
       let firstInvalidEl = null;
 
@@ -720,26 +1172,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const emailVal = emailInput ? emailInput.value.trim() : '';
-      const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+      const emailRegex =
+        /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
       if (!emailVal) {
         setFieldError(emailInput, emailError, 'Please enter your email address.');
         isValid = false;
         if (!firstInvalidEl) firstInvalidEl = emailInput;
-      } else if (emailVal.length > 254) {
-        setFieldError(emailInput, emailError, 'Email address cannot exceed 254 characters.');
+      } else if (emailVal.length > 254 || !emailRegex.test(emailVal)) {
+        setFieldError(emailInput, emailError, 'Please enter a valid email address (for example, name@company.com).');
         isValid = false;
         if (!firstInvalidEl) firstInvalidEl = emailInput;
-      } else if (!emailRegex.test(emailVal)) {
-        setFieldError(emailInput, emailError, 'Please enter a valid email format (e.g. name@domain.com).');
-        isValid = false;
-        if (!firstInvalidEl) firstInvalidEl = emailInput;
-      }
-
-      const subjVal = subjectInput ? subjectInput.value.trim() : '';
-      if (subjVal.length > 120) {
-        setFieldError(subjectInput, subjectError, 'Subject cannot exceed 120 characters.');
-        isValid = false;
-        if (!firstInvalidEl) firstInvalidEl = subjectInput;
       }
 
       const msgVal = messageInput ? messageInput.value.trim() : '';
@@ -748,7 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isValid = false;
         if (!firstInvalidEl) firstInvalidEl = messageInput;
       } else if (msgVal.length < 10) {
-        setFieldError(messageInput, messageError, 'Please enter at least 10 characters so I can assist you properly.');
+        setFieldError(messageInput, messageError, 'Please enter at least 10 characters.');
         isValid = false;
         if (!firstInvalidEl) firstInvalidEl = messageInput;
       } else if (msgVal.length > 3000) {
@@ -762,38 +1204,26 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const hpVal = hpInput ? hpInput.value.trim() : '';
-      const payload = {
+      const payloadStr = JSON.stringify({
         name: nameVal,
         email: emailVal,
-        subject: subjVal || 'Portfolio Contact Inquiry',
+        subject: 'Portfolio Contact Inquiry',
         message: msgVal,
-        rs_hp_website: hpVal,
-        renderTime: formRenderTime
-      };
+        rs_hp_website: hpInput ? hpInput.value.trim() : '',
+        renderTime: formRenderTime,
+      });
 
-      const payloadStr = JSON.stringify(payload);
       if (payloadStr.length > 10240) {
-        if (formAlert) {
-          formAlert.className = 'form-alert-banner error';
-          formAlert.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <div><strong>Message too large:</strong> The submission exceeds the maximum allowed payload (10 KB). Please shorten your message.</div>
-          `;
-          formAlert.style.display = 'flex';
-        }
+        showFormAlert('error', 'Message too large:', 'Submission exceeds the 10 KB limit.');
         return;
       }
 
-      // Loading state: Disable submit button to prevent double-submissions
       const btnText = btnSubmit.querySelector('.btn-text');
       const btnIcon = btnSubmit.querySelector('.btn-icon');
-      const originalText = btnText ? btnText.textContent : 'Send Message';
+      const originalText = btnText ? btnText.textContent : 'Send message';
 
       btnSubmit.disabled = true;
-      btnSubmit.classList.add('is-loading');
-      if (btnText) btnText.textContent = 'Securing & dispatching...';
-
+      if (btnText) btnText.textContent = 'Sending...';
       let spinner = btnSubmit.querySelector('.btn-submit-spinner');
       if (!spinner) {
         spinner = document.createElement('span');
@@ -807,96 +1237,65 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const response = await fetch('/api/send-email', {
           method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: payloadStr
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: payloadStr,
         });
-
         const data = await response.json().catch(() => ({}));
 
         if (response.ok && data.success) {
-          // Record successful submission timestamp for client cooldown
           sessionStorage.setItem('rs_last_submit_ts', Date.now().toString());
-
-          // Success: reset form and display animated success modal
           contactForm.reset();
           clearAllErrors();
-
-          // Restore button state
-          btnSubmit.disabled = false;
-          btnSubmit.classList.remove('is-loading');
-          if (btnText) btnText.textContent = originalText;
-          if (spinner) spinner.style.display = 'none';
-          if (btnIcon) btnIcon.style.display = '';
-
           openSuccessModal();
         } else {
-          // Handle specific HTTP error status codes
-          let friendlyErrorMsg = data.error || 'Server error while dispatching message.';
-          
+          let errMsg = data.error || 'Server error while dispatching message.';
           if (response.status === 429) {
             const retrySec = data.retryAfter || response.headers.get('Retry-After') || 30;
-            friendlyErrorMsg = `Rate limit exceeded. Please wait ${retrySec} second${retrySec === 1 ? '' : 's'} before submitting again.`;
+            errMsg = `Rate limit exceeded. Please wait ${retrySec} second${retrySec === 1 ? '' : 's'} before trying again.`;
           } else if (response.status === 409) {
-            friendlyErrorMsg = 'Duplicate inquiry detected. You have already submitted this exact message recently. Please modify your text or reach out via email.';
+            errMsg = 'This exact message was recently sent. Please update your message or email directly.';
           } else if (response.status === 413) {
-            friendlyErrorMsg = 'Message exceeds maximum size limit (10 KB). Please shorten your message.';
+            errMsg = 'Message exceeds the 10 KB size limit.';
           }
-
-          throw new Error(friendlyErrorMsg);
+          throw new Error(errMsg);
         }
       } catch (err) {
-        console.error('Contact form submission error:', err);
-
-        // Failure handling: restore button, NEVER show success modal
+        showFormAlert(
+          'error',
+          'Submission notice:',
+          err.message || 'Unable to connect to the server. Your text is preserved above.',
+          true
+        );
+      } finally {
         btnSubmit.disabled = false;
-        btnSubmit.classList.remove('is-loading');
         if (btnText) btnText.textContent = originalText;
         if (spinner) spinner.style.display = 'none';
         if (btnIcon) btnIcon.style.display = '';
-
-        if (formAlert) {
-          formAlert.className = 'form-alert-banner error';
-          formAlert.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <div>
-              <strong>Submission Notice:</strong> ${err.message || 'Unable to connect to server'}. Your text has been preserved above so you can retry or email directly to <a href="mailto:mr.rabiussani@gmail.com" style="color:var(--accent-amber); text-decoration:underline;">mr.rabiussani@gmail.com</a>.
-            </div>
-          `;
-          formAlert.style.display = 'flex';
-          formAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
       }
     });
   }
 
   /* --------------------------------------------------------------------------
-     7. Copy Email Pill / Icon Button
+     8. Copy Email Button
      -------------------------------------------------------------------------- */
   const copyEmailBtn = document.getElementById('copyEmailBtn');
+  const copyEmailStatus = document.getElementById('copyEmailStatus');
   if (copyEmailBtn) {
-    copyEmailBtn.addEventListener('click', (e) => {
-      e.preventDefault();
+    copyEmailBtn.addEventListener('click', () => {
       const email = copyEmailBtn.getAttribute('data-email') || 'mr.rabiussani@gmail.com';
+      if (!navigator.clipboard) return;
       navigator.clipboard.writeText(email).then(() => {
-        const textSpan = copyEmailBtn.querySelector('.email-text-label');
-        if (textSpan) {
-          const original = textSpan.textContent;
-          textSpan.textContent = 'Copied to Clipboard! ✓';
+        const label = copyEmailBtn.querySelector('.email-text-label');
+        if (label) {
+          label.textContent = 'Copied';
           setTimeout(() => {
-            textSpan.textContent = original;
+            label.textContent = 'Copy';
           }, 2000);
-        } else {
-          const originalTitle = copyEmailBtn.getAttribute('title') || 'Copy Email Address';
-          copyEmailBtn.setAttribute('title', 'Copied to Clipboard! ✓');
-          copyEmailBtn.style.borderColor = '#10b981';
-          copyEmailBtn.style.color = '#10b981';
+        }
+        if (copyEmailStatus) {
+          copyEmailStatus.textContent = 'Email address copied to clipboard.';
           setTimeout(() => {
-            copyEmailBtn.setAttribute('title', originalTitle);
-            copyEmailBtn.style.borderColor = '';
-            copyEmailBtn.style.color = '';
+            copyEmailStatus.textContent = '';
           }, 2000);
         }
       });
@@ -904,104 +1303,92 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* --------------------------------------------------------------------------
-     8. Floating Back-to-Top Button (RAF Throttled)
+     9. Floating Back-to-Top
      -------------------------------------------------------------------------- */
   const floatingBackToTop = document.getElementById('floatingBackToTop');
   if (floatingBackToTop) {
     let isVisible = false;
     let bttRaf = null;
-
-    window.addEventListener('scroll', () => {
-      if (bttRaf) return;
-      bttRaf = requestAnimationFrame(() => {
-        const shouldShow = window.scrollY > 320;
-        if (shouldShow !== isVisible) {
-          isVisible = shouldShow;
-          floatingBackToTop.classList.toggle('visible', isVisible);
-        }
-        bttRaf = null;
-      });
-    }, { passive: true });
-
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (bttRaf) return;
+        bttRaf = requestAnimationFrame(() => {
+          const shouldShow = window.scrollY > 320;
+          if (shouldShow !== isVisible) {
+            isVisible = shouldShow;
+            floatingBackToTop.classList.toggle('visible', isVisible);
+          }
+          bttRaf = null;
+        });
+      },
+      { passive: true }
+    );
     floatingBackToTop.addEventListener('click', (e) => {
       e.preventDefault();
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
   /* --------------------------------------------------------------------------
-     9. Smart CV Preview & Download Engine
+     10. CV Preview Modal
      -------------------------------------------------------------------------- */
   const cvPreviewModal = document.getElementById('cvPreviewModal');
   const btnCloseCvModal = document.getElementById('btnCloseCvModal');
   const cvPdfViewer = document.getElementById('cvPdfViewer');
   const cvLoadingPlaceholder = document.getElementById('cvLoadingPlaceholder');
   const cvPreviewTriggers = document.querySelectorAll(
-    '#btnPreviewCvSidebar, #btnPreviewCvDrawer, [data-cv-action="preview"], .trigger-cv-preview'
+    '#btnPreviewCvSidebar, #btnPreviewCvDrawer, .trigger-cv-preview'
   );
 
   function openCvModal() {
     if (!cvPreviewModal) return;
-
-    // Load PDF in iframe on first open
     if (cvPdfViewer && !cvPdfViewer.getAttribute('src')) {
-      const srcUrl = cvPdfViewer.getAttribute('data-src') || './CV/Md_Rabius_Sani_CV.pdf#toolbar=1&navpanes=0&view=FitH';
+      const srcUrl =
+        cvPdfViewer.getAttribute('data-src') ||
+        './CV/Md_Rabius_Sani_CV.pdf#toolbar=1&navpanes=0&view=FitH';
       if (cvLoadingPlaceholder) cvLoadingPlaceholder.style.display = 'flex';
-
       cvPdfViewer.onload = () => {
         if (cvLoadingPlaceholder) cvLoadingPlaceholder.style.display = 'none';
       };
-
       cvPdfViewer.setAttribute('src', srcUrl);
     }
-
-    cvPreviewModal.removeAttribute('inert');
-    cvPreviewModal.classList.add('active');
-    cvPreviewModal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
-    if (btnCloseCvModal) btnCloseCvModal.focus();
+    openDialogOverlay(cvPreviewModal, btnCloseCvModal);
   }
 
-  function closeCvModal() {
-    if (!cvPreviewModal) return;
-    cvPreviewModal.classList.remove('active');
-    cvPreviewModal.setAttribute('inert', '');
-    cvPreviewModal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
-  }
-
-  cvPreviewTriggers.forEach(btn => {
+  cvPreviewTriggers.forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      // If mobile drawer is open, close it cleanly first
-      const mobileDrawer = document.getElementById('mobileDrawer');
-      if (mobileDrawer && mobileDrawer.classList.contains('active')) {
-        mobileDrawer.classList.remove('active');
-        const drawerBackdrop = document.getElementById('mobileDrawerBackdrop');
-        if (drawerBackdrop) drawerBackdrop.classList.remove('active');
-        document.body.classList.remove('drawer-open');
+      if (mobileDrawer && mobileDrawer.classList.contains('open')) {
+        closeMobileDrawer(false);
       }
       openCvModal();
     });
   });
 
   if (btnCloseCvModal) {
-    btnCloseCvModal.addEventListener('click', closeCvModal);
+    btnCloseCvModal.addEventListener('click', () => closeDialogOverlay(cvPreviewModal));
   }
-
   if (cvPreviewModal) {
     cvPreviewModal.addEventListener('click', (e) => {
-      if (e.target === cvPreviewModal) {
-        closeCvModal();
-      }
+      if (e.target === cvPreviewModal) closeDialogOverlay(cvPreviewModal);
     });
   }
 
-  // Expose for external calls if needed
-  window.openCvModal = openCvModal;
-  window.closeCvModal = closeCvModal;
-
+  /* --------------------------------------------------------------------------
+     11. Global Keyboard Handling (Escape & Focus Trap)
+     -------------------------------------------------------------------------- */
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      trapTabKey(e);
+      return;
+    }
+    if (e.key === 'Escape' && activeDialog) {
+      if (activeDialog === mobileDrawer) {
+        closeMobileDrawer(true);
+      } else {
+        closeDialogOverlay(activeDialog);
+      }
+    }
   });
+});

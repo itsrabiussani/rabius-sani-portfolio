@@ -15,11 +15,20 @@
  */
 
 const http = require('http');
-const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const {
+  MAX_PAYLOAD_BYTES,
+  BASE_SECURITY_HEADERS,
+  sanitizeHeader,
+  getResendConfig,
+  validateContactPayload,
+  computeContactFingerprint,
+  sendResendEmail,
+  isAllowedOrigin,
+} = require('./lib/contact-core');
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const BASE_DIR = __dirname;
@@ -68,14 +77,17 @@ loadEnv();
 // -----------------------------------------------------------------------------
 // 2. Security Constants & Allowed Whitelists
 // -----------------------------------------------------------------------------
-const MAX_PAYLOAD_BYTES = 10 * 1024; // Strict 10 KB Payload Limit
+function envInt(name, fallback) {
+  const n = parseInt(process.env[name], 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
 
 const RATE_LIMITS = {
-  BURST_MAX: 3,                 // Max 3 submissions
-  BURST_WINDOW_MS: 10 * 60 * 1000, // Per 10 minutes
-  DAILY_MAX: 10,                // Max 10 submissions
-  DAILY_WINDOW_MS: 24 * 60 * 60 * 1000, // Per 24 hours
-  COOLDOWN_MS: 30 * 1000,       // 30 seconds between successful submissions
+  BURST_MAX: envInt('RATE_LIMIT_BURST', 3),
+  BURST_WINDOW_MS: envInt('RATE_LIMIT_BURST_WINDOW_MS', 10 * 60 * 1000),
+  DAILY_MAX: envInt('RATE_LIMIT_DAILY', 10),
+  DAILY_WINDOW_MS: envInt('RATE_LIMIT_DAILY_WINDOW_MS', 24 * 60 * 60 * 1000),
+  COOLDOWN_MS: envInt('RATE_LIMIT_COOLDOWN_MS', 30 * 1000),
   DUPLICATE_WINDOW_MS: 60 * 60 * 1000 // 1 hour duplicate fingerprint memory
 };
 
@@ -128,6 +140,8 @@ const MIME_TYPES = {
 };
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.svg', '.xml', '.txt']);
+const STATIC_ASSET_CACHE = new Map();
+const MAX_CACHED_FILE_BYTES = 2 * 1024 * 1024;
 
 // -----------------------------------------------------------------------------
 // 3. Persistent Security State & Rate Limiter Engine
@@ -321,161 +335,26 @@ function saveInquiryLocally(inquiry) {
   }
 }
 
+// Shared helpers imported from ./lib/contact-core.js
 // -----------------------------------------------------------------------------
-// 5. Input Sanitization & HTML Escaping
-// -----------------------------------------------------------------------------
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function sanitizeHeader(str) {
-  // Prevent CRLF email header injection
-  return String(str || '').replace(/[\r\n\t]/g, ' ').trim();
-}
-
-const RFC_EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-
-// -----------------------------------------------------------------------------
-// 6. Resend API Email Sender (Encapsulated HTTPS with Timeout)
-// -----------------------------------------------------------------------------
-function sendResendEmail({ apiKey, from, to, replyTo, subject, name, email, userSubject, message }) {
-  return new Promise((resolve, reject) => {
-    const safeName = escapeHtml(name);
-    const safeEmail = escapeHtml(email);
-    const safeSubject = escapeHtml(userSubject || 'Portfolio Inquiry');
-    const safeMsg = escapeHtml(message).replace(/\n/g, '<br/>');
-
-    const htmlContent = `
-      <div style="margin:0; padding:24px; background-color:#07080c; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#f8fafc;">
-        <div style="max-width:600px; margin:0 auto; background:linear-gradient(180deg, #10121a 0%, #0d0f15 100%); border:1px solid rgba(245, 158, 11, 0.3); border-radius:16px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.6);">
-          <div style="padding:28px 32px; background:linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(56, 189, 248, 0.08) 100%); border-bottom:1px solid rgba(255,255,255,0.08);">
-            <span style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#fbbf24; background:rgba(245, 158, 11, 0.15); padding:4px 10px; border-radius:999px; border:1px solid rgba(245, 158, 11, 0.3); margin-bottom:10px;">New Portfolio Inquiry</span>
-            <h1 style="margin:0; font-size:22px; font-weight:700; color:#ffffff;">${safeSubject}</h1>
-          </div>
-          <div style="padding:32px;">
-            <div style="margin-bottom:20px; padding:16px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:10px;">
-              <table style="width:100%; border-collapse:collapse; font-size:14px;">
-                <tr>
-                  <td style="padding:6px 0; color:#94a3b8; width:90px; font-weight:600;">From:</td>
-                  <td style="padding:6px 0; color:#f8fafc; font-weight:600;">${safeName}</td>
-                </tr>
-                <tr>
-                  <td style="padding:6px 0; color:#94a3b8; font-weight:600;">Email:</td>
-                  <td style="padding:6px 0;"><a href="mailto:${safeEmail}" style="color:#38bdf8; text-decoration:none;">${safeEmail}</a></td>
-                </tr>
-                <tr>
-                  <td style="padding:6px 0; color:#94a3b8; font-weight:600;">Date:</td>
-                  <td style="padding:6px 0; color:#cbd5e1;">${new Date().toUTCString()}</td>
-                </tr>
-              </table>
-            </div>
-            
-            <div style="margin-top:20px;">
-              <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#94a3b8; margin-bottom:8px;">Message Content:</div>
-              <div style="background:#07080c; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:18px; font-size:15px; line-height:1.65; color:#e2e8f0; white-space:pre-wrap;">
-${safeMsg}
-              </div>
-            </div>
-
-            <div style="margin-top:28px; text-align:center;">
-              <a href="mailto:${safeEmail}?subject=Re: ${encodeURIComponent(safeSubject)}" style="display:inline-block; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#08090d; text-decoration:none; font-weight:700; font-size:14px; padding:12px 26px; border-radius:999px; box-shadow:0 4px 14px rgba(245, 158, 11, 0.4);">
-                Reply to ${safeName} &rarr;
-              </a>
-            </div>
-          </div>
-          <div style="padding:16px 32px; background:#07080c; border-top:1px solid rgba(255,255,255,0.05); font-size:12px; color:#64748b; text-align:center;">
-            Sent automatically from your verified portfolio contact engine via Resend.
-          </div>
-        </div>
-      </div>
-    `;
-
-    const postData = JSON.stringify({
-      from: sanitizeHeader(from),
-      to: Array.isArray(to) ? to.map(sanitizeHeader) : [sanitizeHeader(to)],
-      reply_to: sanitizeHeader(replyTo),
-      subject: sanitizeHeader(subject),
-      html: htmlContent
-    });
-
-    const options = {
-      hostname: 'api.resend.com',
-      port: 443,
-      path: '/emails',
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      },
-      timeout: 10000
-    };
-
-    const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => { data += chunk; });
-      res.on('end', () => {
-        try {
-          const parsed = JSON.parse(data);
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            resolve({ ok: true, data: parsed });
-          } else {
-            resolve({ ok: false, status: res.statusCode, error: parsed });
-          }
-        } catch (e) {
-          resolve({ ok: false, status: res.statusCode, error: data });
-        }
-      });
-    });
-
-    req.on('error', (err) => {
-      reject(err);
-    });
-
-    req.on('timeout', () => {
-      req.destroy();
-      reject(new Error('Resend request timed out after 10 seconds'));
-    });
-
-    req.write(postData);
-    req.end();
-  });
-}
-
-// -----------------------------------------------------------------------------
-// 7. Security Headers Middleware
+// 5. Security Headers Middleware
 // -----------------------------------------------------------------------------
 function setSecurityHeaders(req, res) {
-  // 1. Defend MIME Sniffing
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  for (const [header, value] of Object.entries(BASE_SECURITY_HEADERS)) {
+    res.setHeader(header, value);
+  }
 
-  // 2. Clickjacking / Frame-busting Protection
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-
-  // 3. Referrer Privacy Policy
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-
-  // 4. Permissions Policy (Restrict unneeded hardware APIs)
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-
-  // 5. Cross-Origin Protections
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-
-  // 6. Content Security Policy (Allows Google Fonts, Lucide/SVG, and inlined visual styles)
+  // Content Security Policy (Aligned with vercel.json)
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline'; " +
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src 'self' https://fonts.gstatic.com data:; " +
+    "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "font-src 'self' data:; " +
     "img-src 'self' data: https: blob:; " +
-    "connect-src 'self' https://api.resend.com; " +
+    "connect-src 'self' https://api.resend.com https://va.vercel-scripts.com https://vercel-insights.com https://*.vercel-insights.com; " +
     "frame-src 'self' blob:; " +
+    "frame-ancestors 'self'; " +
     "object-src 'none'; " +
     "base-uri 'self'; " +
     "form-action 'self';"
@@ -488,16 +367,11 @@ function setSecurityHeaders(req, res) {
 
   // 8. Restricted, Safe CORS
   const origin = req.headers['origin'];
-  if (origin) {
-    const isAllowed = origin.includes('localhost') ||
-                      origin.includes('127.0.0.1') ||
-                      origin.includes('rabiussani.me');
-    if (isAllowed) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      res.setHeader('Vary', 'Origin');
-    }
+  if (origin && isAllowedOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+    res.setHeader('Vary', 'Origin');
   }
 }
 
@@ -508,7 +382,8 @@ const server = http.createServer(async (req, res) => {
   setSecurityHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204);
+    const reqOrigin = req.headers.origin;
+    res.writeHead(isAllowedOrigin(reqOrigin) ? 204 : 403);
     res.end();
     return;
   }
@@ -527,9 +402,18 @@ const server = http.createServer(async (req, res) => {
     : req.socket.remoteAddress;
 
   // ---------------------------------------------------------------------------
-  // API Route: POST /api/send-email (and alias /api/contact)
+  // API Route: POST /api/send-email
   // ---------------------------------------------------------------------------
-  if (req.method === 'POST' && (reqPath === '/api/send-email' || reqPath === '/api/contact')) {
+  if (req.method === 'POST' && reqPath === '/api/send-email') {
+    if (!isAllowedOrigin(req.headers.origin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        success: false,
+        error: 'Cross-origin request forbidden.'
+      }));
+      return;
+    }
+
     // 1. Rate Limiting Pre-Check
     const rateCheck = checkRateLimit(clientIp);
     if (!rateCheck.allowed) {
@@ -576,71 +460,27 @@ const server = http.createServer(async (req, res) => {
           return;
         }
 
-        const { name, email, subject, message, rs_hp_website, formRenderTime, renderTime } = payload;
-
-        // 3. Honeypot Spam Protection
-        if (rs_hp_website && rs_hp_website.trim() !== '') {
-          // Bot detected: Silent discard to conserve server & API resources
-          console.warn(`[SECURITY] Honeypot triggered by ${maskIp(clientIp)}. Discarding bot transmission.`);
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: 'Automated submission rejected by bot filter.' }));
-          return;
-        }
-
-        // 4. Submission Speed Heuristic (Humans take > 1.5s to fill form)
-        const timingVal = formRenderTime || renderTime;
-        if (timingVal && typeof timingVal === 'number') {
-          const fillDuration = Date.now() - timingVal;
-          if (fillDuration < 1500) {
-            console.warn(`[SECURITY] Bot timing heuristic triggered (<1.5s: ${fillDuration}ms) by ${maskIp(clientIp)}.`);
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Submission rejected: too rapid for human input.' }));
-            return;
+        const validation = validateContactPayload(payload);
+        if (!validation.ok) {
+          if (validation.reason === 'honeypot') {
+            console.warn(`[SECURITY] Honeypot triggered by ${maskIp(clientIp)}. Discarding bot transmission.`);
+          } else if (validation.reason === 'timing') {
+            console.warn(`[SECURITY] Bot timing heuristic triggered (<1.5s: ${validation.fillDuration}ms) by ${maskIp(clientIp)}.`);
           }
-        }
-
-        // 5. Server-Side Validation: Name (2 - 80 characters)
-        const trimmedName = (name || '').trim();
-        if (!trimmedName || trimmedName.length < 2 || trimmedName.length > 80) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: false,
-            error: 'Name must be between 2 and 80 characters.'
-          }));
+          res.writeHead(validation.status, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: validation.error }));
           return;
         }
 
-        // 6. Server-Side Validation: Email (RFC 5321 compliant, max 254 characters)
-        const trimmedEmail = (email || '').trim().toLowerCase();
-        if (!trimmedEmail || trimmedEmail.length > 254 || !RFC_EMAIL_REGEX.test(trimmedEmail)) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: false,
-            error: 'Please provide a valid, RFC-compliant email address (max 254 characters).'
-          }));
-          return;
-        }
-
-        // 7. Server-Side Validation: Subject (3 - 120 characters)
-        let trimmedSubject = (subject || 'Project Inquiry').trim();
-        if (trimmedSubject.length < 3) trimmedSubject = 'Project Inquiry';
-        if (trimmedSubject.length > 120) trimmedSubject = trimmedSubject.slice(0, 120);
-
-        // 8. Server-Side Validation: Message (10 - 3,000 characters)
-        const trimmedMessage = (message || '').trim();
-        if (!trimmedMessage || trimmedMessage.length < 10 || trimmedMessage.length > 3000) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: false,
-            error: 'Message must be between 10 and 3,000 characters.'
-          }));
-          return;
-        }
+        const { name: trimmedName, email: trimmedEmail, subject: trimmedSubject, message: trimmedMessage } = validation.data;
 
         // 9. Duplicate Submission Fingerprinting (SHA-256)
-        const fingerprint = crypto.createHash('sha256')
-          .update(`${trimmedName.toLowerCase()}||${trimmedEmail}||${trimmedSubject.toLowerCase()}||${trimmedMessage}`)
-          .digest('hex');
+        const fingerprint = computeContactFingerprint({
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+        });
 
         if (checkDuplicateSubmission(fingerprint)) {
           res.writeHead(409, { 'Content-Type': 'application/json' });
@@ -652,9 +492,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         // 10. Free-Tier Quota Check & Resend Dispatch
-        const resendApiKey = process.env.RESEND_API_KEY;
-        const notificationEmail = process.env.NOTIFICATION_EMAIL || 'mr.rabiussani@gmail.com';
-        const resendFrom = process.env.RESEND_FROM || 'Rabius Sani Portfolio <onboarding@resend.dev>';
+        const { apiKey: resendApiKey, notificationEmail, fromEmail: resendFrom } = getResendConfig();
         const emailSubject = `[Portfolio Contact] ${sanitizeHeader(trimmedSubject)} from ${sanitizeHeader(trimmedName)}`;
 
         const timestamp = new Date().toISOString();
@@ -723,7 +561,7 @@ const server = http.createServer(async (req, res) => {
         res.end(JSON.stringify({
           success: true,
           message: deliveredViaResend
-            ? 'Message dispatched successfully via Resend!'
+            ? 'Thank you. Your message has been sent.'
             : 'Message received and saved securely on server.',
           provider: deliveredViaResend ? 'resend' : 'local_storage',
           id: resendResponseData ? resendResponseData.id : null
@@ -760,9 +598,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Security Check 3: Block internal, sensitive or source files
+  // Local stub for Vercel edge-injected analytics scripts to avoid 404/MIME console errors
+  if (reqPath === '/_vercel/insights/script.js' || reqPath === '/_vercel/speed-insights/script.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('/* Vercel Analytics inactive in local dev */');
+    return;
+  }
+
+  // Security Check 3: Block internal, sensitive or source directories & files (case-insensitive for Windows)
   const baseFileName = path.basename(reqPath).toLowerCase();
-  if (FORBIDDEN_FILES.has(baseFileName) || pathParts[0] === 'data' || pathParts[0] === 'node_modules') {
+  const protectedDirs = new Set(['data', 'node_modules', 'lib', 'api', 'tests', 'scratch']);
+  const hitsProtectedDir = pathParts.some((part) => protectedDirs.has(part.toLowerCase()));
+  if (FORBIDDEN_FILES.has(baseFileName) || hitsProtectedDir) {
     serve404(req, res);
     return;
   }
@@ -814,9 +661,38 @@ const server = http.createServer(async (req, res) => {
 
     res.setHeader('Content-Type', contentType);
 
-    // Gzip / Deflate compression for text assets
+    // Gzip / Deflate compression + fast in-memory static buffer cache (invalidates on mtime/size change)
     const acceptEncoding = req.headers['accept-encoding'] || '';
     const shouldCompress = COMPRESSIBLE_EXTS.has(ext);
+    const cacheStamp = `${stats.size}-${stats.mtimeMs}`;
+
+    if (stats.size <= MAX_CACHED_FILE_BYTES) {
+      let cached = STATIC_ASSET_CACHE.get(filePath);
+      if (!cached || cached.stamp !== cacheStamp) {
+        try {
+          const rawBuf = fs.readFileSync(filePath);
+          const gzBuf = shouldCompress ? zlib.gzipSync(rawBuf, { level: 6 }) : null;
+          cached = { stamp: cacheStamp, raw: rawBuf, gz: gzBuf };
+          if (STATIC_ASSET_CACHE.size > 100) STATIC_ASSET_CACHE.clear();
+          STATIC_ASSET_CACHE.set(filePath, cached);
+        } catch (readErr) {
+          serve404(req, res);
+          return;
+        }
+      }
+
+      if (shouldCompress && cached.gz && acceptEncoding.includes('gzip')) {
+        res.setHeader('Content-Length', cached.gz.length);
+        res.writeHead(200, { 'Content-Encoding': 'gzip' });
+        res.end(cached.gz);
+        return;
+      }
+
+      res.setHeader('Content-Length', cached.raw.length);
+      res.writeHead(200);
+      res.end(cached.raw);
+      return;
+    }
 
     if (shouldCompress && acceptEncoding.includes('gzip')) {
       res.writeHead(200, { 'Content-Encoding': 'gzip' });

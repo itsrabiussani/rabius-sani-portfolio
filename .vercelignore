@@ -1,0 +1,11 @@
+# Exclude local design docs, scratch, tests, and runtime state from Vercel deployments
+DESIGN.md
+scratch/
+tests/
+data/
+.playwright-mcp/
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
