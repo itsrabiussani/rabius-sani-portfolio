@@ -13,7 +13,7 @@ const {
   computeContactFingerprint,
   sendResendEmail,
   isAllowedOrigin,
-} = require('../lib/contact-core');
+} = require('./_lib/contact-core');
 
 const SECURITY_HEADERS = {
   ...BASE_SECURITY_HEADERS,

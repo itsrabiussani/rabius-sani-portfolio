@@ -28,7 +28,7 @@ const {
   computeContactFingerprint,
   sendResendEmail,
   isAllowedOrigin,
-} = require('./lib/contact-core');
+} = require('./api/_lib/contact-core');
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const BASE_DIR = __dirname;
@@ -335,7 +335,7 @@ function saveInquiryLocally(inquiry) {
   }
 }
 
-// Shared helpers imported from ./lib/contact-core.js
+// Shared helpers imported from ./api/_lib/contact-core.js
 // -----------------------------------------------------------------------------
 // 5. Security Headers Middleware
 // -----------------------------------------------------------------------------
