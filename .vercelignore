@@ -6,6 +6,7 @@ data/
 .playwright-mcp/
 .env
 .env.*
-!.env.example
+server.js
+README.md
 *.log
 *.tmp
