@@ -235,8 +235,7 @@ function isAllowedOrigin(origin) {
     return (
       hostname === 'localhost' ||
       hostname === '127.0.0.1' ||
-      hostname === 'rabiussani.me' ||
-      hostname.endsWith('.rabiussani.me') ||
+      hostname === 'rabiussani.vercel.app' ||
       hostname.endsWith('.vercel.app')
     );
   } catch (_) {

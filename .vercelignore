@@ -3,6 +3,7 @@ DESIGN.md
 scratch/
 tests/
 data/
+Work SS/
 .playwright-mcp/
 .env
 .env.*

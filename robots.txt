@@ -1,7 +1,7 @@
-# robots.txt for https://rabiussani.me
+# robots.txt for https://rabiussani.vercel.app
 User-agent: *
 Allow: /
 Disallow: /data/
 Disallow: /api/
 
-Sitemap: https://rabiussani.me/sitemap.xml
+Sitemap: https://rabiussani.vercel.app/sitemap.xml

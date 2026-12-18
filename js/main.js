@@ -207,8 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (swissCountLabel) {
         const domainMap = {
           web: 'web platform',
-          bi: 'BI & Excel',
-          sql: 'SQL & commercial dataset',
+          data: 'data & BI',
         };
         const label = domainMap[domain] || '';
         swissCountLabel.textContent = label
@@ -579,311 +578,213 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectDatabase = {
     pichitv: {
       tag: 'Digital product · 01',
-      title: 'PichiTV — Digital Media & Streaming App',
+      title: 'PichiTV — Android TV & Mobile Streaming',
       description:
-        'An interactive streaming and media application built with a responsive channel grid, media feed navigation, and dark-mode player controls.',
+        'Landscape-first streaming platform engineered for Android TV, Google TV, and mobile devices featuring live broadcast channels, live sports, and movies.',
       previewText:
-        'Media interface engine supporting categorized channel feeds, adaptive video layouts, and keyboard-friendly channel browsing.',
+        'Single-activity Obsidian Glass interface powered by AndroidX Leanback and Google Media3 ExoPlayer with HLS/DASH decoding and 10-foot D-Pad + touch gesture navigation.',
       highlights: [
-        'Categorized channel grid built with React components and Media Stream API controls.',
-        'Responsive dark-mode video viewport with keyboard-navigable channel switching.',
-        'Companion Android APK release repository maintained alongside the web client.',
+        'Supports HLS (.m3u8), DASH (.mpd), MP4, and embedded OTT WebView fallback playback.',
+        'Shared D-Pad and vertical swipe gesture HUDs for brightness, volume boost, and track selection.',
+        'Built with Kotlin, OkHttp, Kotlin Coroutines, Glide, and remote in-app update metadata.',
       ],
-      techStack: ['React', 'JavaScript', 'HTML5', 'CSS3', 'Media Stream API'],
+      techStack: ['Kotlin', 'AndroidX Leanback', 'Media3 ExoPlayer', 'OkHttp', 'Coroutines'],
+      imageUrl: './Images/work/pichitv-home.jpg',
+      imageAlt: 'PichiTV Android TV Live TV home interface showing broadcast channel playlists',
+      imageCaption: 'PichiTV Live TV home interface on Android TV',
+      imageAspect: 'landscape',
       isPrivate: false,
-      githubUrl: `${GITHUB_BASE}/PichiTv`,
+      githubUrl: `${GITHUB_BASE}/PichiTV`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: `${GITHUB_BASE}/PichiPie_Tv_Apk-Only`,
-      secondaryLabel: 'APK Release Repo',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
-    pichicrm: {
+    pichitube: {
       tag: 'Digital product · 02',
-      title: 'PichiCRM — Client & Workflow Platform',
+      title: 'PichiTube — Ad-Free Android Video Client',
       description:
-        'A centralized CRM and workflow platform for tracking deal stages, organizing client communications, managing invoices, and monitoring pipeline totals.',
+        'Privacy-focused, 100% ad-free YouTube streaming client for Android built from the ground up with Modern Android Development and Clean Architecture.',
       previewText:
-        'Kanban deal stages, structured client records, automated follow-up reminders, and tabular revenue reporting.',
+        'Streams up to 4K Ultra HD video and background audio via Media3 ExoPlayer and NewPipeExtractor without Google Play Services or account login.',
       highlights: [
-        'Kanban pipeline board tracking deal progression across client stages.',
-        'Structured contact directories paired with follow-up reminders and invoice logs.',
-        'Revenue and pipeline totals rendered with Chart.js visualizations and REST endpoints.',
+        '4K (2160p) adaptive playback with MergingMediaSource and MediaSession lock-screen controls.',
+        'Clean Architecture + MVI/MVVM powered by Jetpack Compose Material 3 and Dagger Hilt.',
+        'Local-only subscriptions, search history, and watch states stored in AndroidX Room.',
       ],
-      techStack: ['JavaScript', 'HTML5', 'CSS3', 'REST API', 'Chart.js', 'Figma'],
-      isPrivate: true,
-      privateNotice:
-        'Proprietary client CRM protected under non-disclosure agreements (NDA). Architecture walkthroughs and redacted samples are available on request.',
-      inquirySubject: 'Architecture walkthrough for PichiCRM',
+      techStack: ['Kotlin', 'Jetpack Compose', 'Media3 ExoPlayer', 'Dagger Hilt', 'Room', 'NewPipeExtractor'],
+      imageUrl: './Images/work/pichitube-home.jpg',
+      imageAlt: 'PichiTube Android mobile video feed showing category filters and 4K stream cards',
+      imageCaption: 'PichiTube mobile feed interface',
+      imageAspect: 'portrait',
+      isPrivate: false,
+      githubUrl: `${GITHUB_BASE}/PichiTube`,
+      demoLabel: 'View on GitHub',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
     pichinote: {
       tag: 'Digital product · 03',
       title: 'PichiNote — Private Offline Audio Notebook',
       description:
-        'A privacy-first local audio notebook engineered for capturing voice memos and structured notes completely offline without external server sync.',
+        'Offline-first Android audio notebook capturing voice recordings, memos, and meeting notes on-device using AES-256-GCM encryption.',
       previewText:
-        'Browser-native Web Audio recording, real-time waveform rendering, and persistent local storage via IndexedDB.',
+        'Strict local data ownership: INTERNET permission is intentionally omitted from AndroidManifest, cloud backups are disabled, and audio files are encrypted via Android Keystore.',
       highlights: [
-        'Zero-backend capture pipeline keeping voice memos and notes local inside IndexedDB.',
-        'Live Web Audio API microphone capture with real-time waveform visualization.',
-        'Works offline directly in the browser without external telemetry or account sync.',
+        'Foreground RecordingService with real-time amplitude waveform, pause/resume, and noise suppression.',
+        'AES-256-GCM file encryption backed by Android Keystore plus PIN and Biometric app lock.',
+        'Room database organization with tags, full-text search, and local M4A/MP3 SAF export.',
       ],
-      techStack: ['JavaScript', 'Web Audio API', 'IndexedDB', 'HTML5', 'CSS3'],
+      techStack: ['Kotlin', 'Jetpack Compose', 'Room', 'AES-256-GCM', 'Media3', 'Biometric'],
+      imageUrl: './Images/work/pichinote-home.jpg',
+      imageAlt: 'PichiNote Android mobile home screen with voice recording trigger and recent thoughts',
+      imageCaption: 'PichiNote encrypted offline voice notebook UI',
+      imageAspect: 'portrait',
       isPrivate: false,
-      githubUrl: `${GITHUB_BASE}/PichiNote-Private-Offline-Audio-Notebook`,
+      githubUrl: `${GITHUB_BASE}/PichiNote--A-audio-notebook`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: GITHUB_BASE,
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
       secondaryLabel: 'All repositories',
     },
-    ecommerce: {
+    pichibdecrm: {
       tag: 'Web platform · 01',
-      title: 'E-commerce Platforms & Stores',
+      title: 'Pichi BDE CRM — Desktop & Web Intake Platform',
       description:
-        'Custom e-commerce storefronts engineered for fast page loads, dynamic product filtering, persistent shopping carts, and clean checkout flows.',
+        'End-to-end CRM ecosystem for vocational education and admissions, pairing a Tauri v2 + React 19 desktop app with public web intake portals and Google Workspace sync.',
       previewText:
-        'Responsive product catalogs, cart state management, mobile-ready checkout screens, and structured SEO metadata.',
+        'Manages student lead capture, multi-stage pipeline tracking, deterministic A5 PDF invoice generation, and direct Google Sheets/Drive integration via native OAuth 2.0 PKCE.',
       highlights: [
-        'Dynamic category filtering and persistent cart state built on WooCommerce and JavaScript.',
-        'Mobile-optimized checkout screens tuned for clean navigation and fast loading.',
-        'Structured product metadata and clean URLs for search visibility.',
+        'Desktop CRM built with Tauri v2 (Rust IPC) and React 19 + TypeScript + Vite.',
+        'Public web intake landing pages deployable on Vercel with Schema.org metadata and Google Apps Script webhooks.',
+        'Automated A5 PDF invoice generation with pdf-lib and Google Drive document storage.',
       ],
-      techStack: ['WordPress', 'WooCommerce', 'JavaScript', 'CSS3', 'SEO'],
+      techStack: ['Tauri v2', 'React 19', 'TypeScript', 'Rust', 'Google Sheets & Drive API'],
+      imageUrl: './Images/work/pichibdecrm-home.png',
+      imageAlt: 'Pichi BDE CRM desktop dashboard showing lead metrics, follow-ups, and payment summary',
+      imageCaption: 'Pichi BDE CRM desktop workspace dashboard',
+      imageAspect: 'landscape',
       isPrivate: false,
-      githubUrl: `${GITHUB_BASE}/E-Commerce-Website`,
+      githubUrl: `${GITHUB_BASE}/PichiBDEcrm`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: GITHUB_BASE,
-      secondaryLabel: 'More web projects',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
-    personal: {
+    pichiecommerce: {
       tag: 'Web platform · 02',
-      title: 'Personal & Portfolio Websites',
+      title: 'PichiPie Store — Full-Stack E-Commerce Platform',
       description:
-        'Custom personal branding and portfolio websites focused on clear information architecture, WCAG accessibility, and zero-dependency performance.',
+        'Full-stack Bangladeshi retail storefront and admin management platform built with React, TypeScript, Tailwind CSS v4, Three.js, and Supabase PostgreSQL.',
       previewText:
-        'Responsive navigation rails, light and dark theme tokens, interactive case-study dialogs, and hardened contact APIs.',
+        'Features BDT (৳) pricing, 64-district division/district/upazila delivery coverage, atomic stock-validated checkout RPCs, and Row Level Security.',
       highlights: [
-        'WCAG-checked dark and warm-paper light design tokens with zero-FOUC theme toggle.',
-        'Responsive desktop rail and mobile drawer navigation paired with project dialogs.',
-        'Hardened Node.js and Vercel contact API enforcing origin checks and rate limits.',
+        'Supabase PostgreSQL schema with product variants, combo packages, orders, and RLS policies.',
+        'Atomic checkout RPC (process_pichipie_checkout) plus local demo mode fallback.',
+        'Interactive storefront UI with Framer Motion, Lucide React, and Three.js visuals.',
       ],
-      techStack: ['HTML5', 'CSS3', 'Vanilla JS', 'Node.js'],
+      techStack: ['React 18', 'TypeScript', 'Tailwind CSS v4', 'Supabase', 'PostgreSQL', 'Three.js'],
+      imageUrl: './Images/work/pichiecommerce-home.jpg',
+      imageAlt: 'PichiPie Store homepage featuring handcrafted Jamdani hero banner and navigation',
+      imageCaption: 'PichiPie Store storefront homepage',
+      imageAspect: 'landscape',
+      isPrivate: false,
+      githubUrl: `${GITHUB_BASE}/PichiEcommerce`,
+      demoLabel: 'View on GitHub',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
+    },
+    portfolio: {
+      tag: 'Web platform · 03',
+      title: 'Personal Portfolio — Web & Systems Showcase',
+      description:
+        'Zero-framework personal portfolio website engineered for performance, WCAG accessibility, light/dark token theming, and hardened Node.js/Vercel contact delivery.',
+      previewText:
+        'Built with semantic HTML5, modular CSS custom properties, GSAP scroll choreography, PDF CV viewer, and a rate-limited serverless contact API.',
+      highlights: [
+        'WCAG-checked dark carbon and warm-paper light design tokens with zero-FOUC theme persistence.',
+        'Responsive desktop rail and mobile drawer paired with accessible project dialogs.',
+        'Hardened Node.js and Vercel contact API enforcing origin checks, honeypot traps, and rate limits.',
+      ],
+      techStack: ['HTML5', 'CSS3', 'Vanilla JS', 'Node.js', 'Vercel'],
+      imageUrl: './Images/work/portfolio-home.jpg',
+      imageAlt: 'Rabius Sani portfolio homepage showing hero portrait, navigation rail, and KPI bar',
+      imageCaption: 'Live portfolio homepage at rabiussani.vercel.app',
+      imageAspect: 'landscape',
       isPrivate: false,
       githubUrl: `${GITHUB_BASE}/rabius-sani-portfolio`,
       demoLabel: 'View on GitHub',
-      secondaryUrl: 'https://rabiussani.me/',
+      secondaryUrl: 'https://rabiussani.vercel.app/',
       secondaryLabel: 'Visit live site',
     },
-    educational: {
-      tag: 'Web platform · 03',
-      title: 'Educational Websites & Portals',
+    profol_healthcare: {
+      tag: 'Data & BI · 01',
+      title: 'Profol Healthcare Dataset Analysis (.pbix)',
       description:
-        'Academic resource hubs designed to keep course syllabi, downloadable study materials, and student notices clear and easy to navigate.',
+        'Power BI hospital operations dashboard analyzing patient admissions, billing vs. health insurance coverage, bed occupancy, diagnosis volume, and doctor feedback.',
       previewText:
-        'Structured course directories, syllabus viewers, downloadable learning packets, and announcement feeds.',
+        'Cleaned and transformed hospital records using DAX in Power BI to surface billing/insurance totals (190.43M vs 171.39M) and occupancy across Private, General, and ICU beds.',
       highlights: [
-        'Organized course directories separating syllabi, study packets, and notices.',
-        'Accessible typography and responsive layout across phone and desktop screens.',
-        'Role-scoped portal structure keeping restricted student sections protected.',
+        'DAX data cleaning and transformation handling missing values and billing anomalies.',
+        'Bed occupancy breakdown (Private, General, ICU) and diagnosis-level funnel analysis.',
+        'Doctor feedback volume distribution alongside billing vs. insurance trend lines.',
       ],
-      techStack: ['WordPress', 'HTML5', 'CSS3', 'Responsive Design'],
-      isPrivate: true,
-      privateNotice:
-        'Deployed for private educational institutions with restricted student portal sections. Case study details available upon request.',
-      inquirySubject: 'Case study request for Educational Portal',
-    },
-    organizational: {
-      tag: 'Web platform · 04',
-      title: 'Organizational & Institutional Websites',
-      description:
-        'Institutional web platforms built around structured records, program archives, public notices, and clear governance directories.',
-      previewText:
-        'Program documentation archives, administrative directories, news bulletins, and role-based publishing workflows.',
-      highlights: [
-        'Searchable archives for program records, circulars, and governance notices.',
-        'Role-based WordPress editorial publishing for administrative teams.',
-        'Hardened hosting and security maintenance for continuous institutional operations.',
-      ],
-      techStack: ['WordPress', 'Web Operations', 'Content Management', 'Security'],
-      isPrivate: true,
-      privateNotice:
-        'Production platform maintained for institutional operations. Credentials and internal records remain private.',
-      inquirySubject: 'Consultation for Organizational Platform',
-    },
-    wordpress: {
-      tag: 'Web platform · 05',
-      title: 'Custom WordPress Builds',
-      description:
-        'Tailored WordPress themes using custom PHP templates, ACF dynamic fields, asset optimization, and clean editorial admin screens.',
-      previewText:
-        'Custom CMS layouts, lean template hierarchies, structured taxonomies, and technical SEO setup.',
-      highlights: [
-        'Hand-built PHP template hierarchies and structured custom taxonomies.',
-        'Lean asset loading without heavy multipurpose page-builder bloat.',
-        'Clean ACF editorial workflows tailored for non-technical content teams.',
-      ],
-      techStack: ['WordPress', 'PHP', 'HTML5', 'CSS3', 'MySQL'],
-      isPrivate: true,
-      privateNotice:
-        'Client-commissioned custom themes and ACF architectures. Source repositories remain private under commercial agreements.',
-      inquirySubject: 'WordPress development inquiry',
-    },
-    bike_sales: {
-      tag: 'BI & Excel · 01',
-      title: 'Bike Sales Executive Dashboard (.xlsx)',
-      description:
-        'Structured Excel workbook turning transactional cycling retail data into interactive regional, age-bracket, and channel KPI views.',
-      previewText:
-        'Multi-sheet Excel data model combining lookup normalization, pivot tables, slicers, and automated executive charts.',
-      highlights: [
-        'Cleaned transactional ledger with standardized age brackets and commute segments.',
-        'Multi-pivot regional KPI summary driven by interactive timeline and demographic slicers.',
-        'Automated executive chart sheet highlighting high-conversion buyer cohorts.',
-      ],
-      techStack: ['Microsoft Excel', 'Pivot Tables', 'Slicers', 'Data Cleaning'],
+      techStack: ['Power BI', 'DAX', 'Data Cleaning', 'Healthcare Analytics'],
+      imageUrl: './Images/work/profol-healthcare.jpg',
+      imageAlt: 'Profol Healthcare Power BI dashboard displaying hospital billing, bed occupancy, and diagnosis metrics',
+      imageCaption: 'Profol Hospital Power BI dashboard report',
+      imageAspect: 'landscape',
       isPrivate: false,
       isData: true,
-      githubUrl: `${GITHUB_BASE}/Bike-Sales-Analysis`,
-      demoLabel: 'View Repository (.xlsx)',
-      secondaryUrl: `${GITHUB_BASE}/Vrinda-Store-Data-Analysis`,
-      secondaryLabel: 'Vrinda Store Workbook',
-    },
-    vrinda_store: {
-      tag: 'BI & Excel · 02',
-      title: 'Vrinda Store Annual Sales Analysis (.xlsx)',
-      description:
-        'Annual e-commerce apparel workbook evaluating order fulfillment channels, customer demographics, and monthly revenue pacing.',
-      previewText:
-        'Cleaned order logs structured into interactive Excel views comparing Amazon, Flipkart, Myntra, and direct sales performance.',
-      highlights: [
-        'Annual order log normalization across Amazon, Flipkart, Myntra, and direct channels.',
-        'Monthly revenue and order volume pacing across gender and age segments.',
-        'Order-status breakdown isolating delivered, cancelled, and returned shares.',
-      ],
-      techStack: ['Microsoft Excel', 'Formulas', 'Pivot Reporting', 'KPI Tracking'],
-      isPrivate: false,
-      isData: true,
-      githubUrl: `${GITHUB_BASE}/Vrinda-Store-Data-Analysis`,
-      demoLabel: 'View Repository (.xlsx)',
-      secondaryUrl: `${GITHUB_BASE}/Bike-Sales-Analysis`,
-      secondaryLabel: 'Bike Sales Workbook',
-    },
-    car_sales: {
-      tag: 'BI & Excel · 03',
-      title: 'Car Sales Power BI Dashboard (.pbix)',
-      description:
-        'Interactive Power BI executive report featuring relational schema design, custom DAX measures, and dealer-level drill-through pages.',
-      previewText:
-        'Year-to-date automotive unit sales, body-style revenue mix, and regional dealer trend analysis powered by Power Query & DAX.',
-      highlights: [
-        'Star-schema Power BI model shaped in Power Query for dealer and body-style slicing.',
-        'Custom DAX measures comparing YTD unit volume, average price, and revenue deltas.',
-        'Interactive drill-through reporting by regional showroom and vehicle category.',
-      ],
-      techStack: ['Power BI', 'DAX', 'Power Query', 'Star Schema'],
-      isPrivate: false,
-      isData: true,
-      githubUrl: `${GITHUB_BASE}/Car-Sales-Dashboard`,
+      githubUrl: `${GITHUB_BASE}/Profol-Healthcare-Dataset-Analysis`,
       demoLabel: 'View Repository (.pbix)',
-      secondaryUrl: `${GITHUB_BASE}/-Mobile-Sales-Dashboard-Power-BI-`,
-      secondaryLabel: 'Mobile Sales Report',
-    },
-    mobile_sales: {
-      tag: 'BI & Excel · 04',
-      title: 'Mobile Sales Report — Power BI (.pbix)',
-      description:
-        'Multi-page Power BI intelligence dashboard monitoring handset brand market share, pricing tiers, and regional payment preferences.',
-      previewText:
-        'Interactive brand comparisons, average selling price tracking, and dynamic filtering parameters inside Power BI.',
-      highlights: [
-        'Brand market-share and average selling price (ASP) comparison visuals.',
-        'Regional payment method breakdown across city tiers and price bands.',
-        'Dynamic parameter filtering for multi-page executive exploration in Power BI.',
-      ],
-      techStack: ['Power BI', 'DAX', 'Data Modeling', 'KPI Visualization'],
-      isPrivate: false,
-      isData: true,
-      githubUrl: `${GITHUB_BASE}/-Mobile-Sales-Dashboard-Power-BI-`,
-      demoLabel: 'View Repository (.pbix)',
-      secondaryUrl: `${GITHUB_BASE}/Car-Sales-Dashboard`,
-      secondaryLabel: 'Car Sales Dashboard',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
     music_store_sql: {
-      tag: 'SQL & Data · 01',
+      tag: 'Data & BI · 02',
       title: 'Music Store Relational SQL Analysis',
       description:
-        'Multi-table PostgreSQL / MySQL exploratory query suite answering customer lifetime value, genre popularity, and regional billing questions.',
+        'Relational SQL query suite analyzing a normalized 11-table music store database to uncover top customers, high-revenue cities, and genre demand.',
       previewText:
-        'CTEs, window functions, nested joins, and revenue ranking queries across normalized invoice and catalog schemas.',
+        'Multi-table JOINs, GROUP BY aggregations, subqueries, and window functions across employee, customer, invoice, invoice_line, track, album, artist, and genre tables.',
       highlights: [
-        'Normalized multi-table joins across invoice, customer, track, album, and artist tables.',
-        'Common Table Expressions (CTEs) and window functions ranking top spenders per country.',
-        'Genre demand and billing city aggregations answering structured business questions.',
+        'Normalized 11-table schema exploration connecting invoices, tracks, albums, and artists.',
+        'Top spender, best-performing city, and country-level invoice distribution queries.',
+        'Rock genre listener segmentation and artist track-count rankings.',
       ],
-      techStack: ['SQL', 'MySQL', 'CTEs & Window Functions', 'Schema Joins'],
+      techStack: ['SQL', 'Relational Schema', 'JOINs & Subqueries', 'Window Functions'],
+      imageUrl: './Images/work/music-store-schema.png',
+      imageAlt: 'Music Store relational database schema diagram showing 11 connected tables',
+      imageCaption: 'Music Store 11-table relational database schema',
+      imageAspect: 'landscape',
       isPrivate: false,
       isData: true,
       githubUrl: `${GITHUB_BASE}/Music-Store-Data-Analysis`,
       demoLabel: 'View SQL Queries',
-      secondaryUrl: `${GITHUB_BASE}/Titanic-Dataset-Analysis`,
-      secondaryLabel: 'Titanic EDA Repo',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
-    titanic_eda: {
-      tag: 'SQL & Data · 02',
-      title: 'Titanic Dataset Exploratory Data Analysis',
+    vrinda_store: {
+      tag: 'Data & BI · 03',
+      title: 'Vrinda Store Annual Sales Analysis (.xlsx)',
       description:
-        'Structured exploratory analysis examining survival distributions, passenger classes, embarkation cohorts, and missing-value imputation.',
+        'Comprehensive Excel sales analysis workbook cleaning 31,048 retail order records into an interactive annual dashboard across channels, demographics, and states.',
       previewText:
-        'Reproducible SQL/spreadsheet cohort aggregations surfacing statistical survival factors across fare tiers and family groups.',
+        'Pivot tables, dynamic charts, and slicers tracking 31,047 orders, 92% delivery fulfillment, gender/age splits (64% Women / 36% Men), and marketplace share.',
       highlights: [
-        'Missing-value auditing and embarkation/cabin cleaning rules prior to aggregation.',
-        'Survival rate segmentation across passenger class, fare tier, and family size.',
-        'Reproducible cohort tables highlighting demographic outcome distributions.',
+        'Cleaned 31,048 order rows across SKU, size, fulfillment status, channel, and ship state.',
+        'Channel contribution breakdown comparing Amazon (35%), Myntra (23%), Flipkart (22%), and others.',
+        'Interactive Gender, Age Group, Month, and Category slicers driving multi-chart KPIs.',
       ],
-      techStack: ['SQL', 'EDA', 'Data Cleaning', 'Cohort Grouping'],
+      techStack: ['Microsoft Excel', 'Pivot Tables', 'Slicers', 'Data Cleaning'],
+      imageUrl: './Images/work/vrinda-store-dashboard.png',
+      imageAlt: 'Vrinda Store 2022 Excel annual sales dashboard with slicers and channel charts',
+      imageCaption: 'Vrinda Store Annual Report Excel dashboard',
+      imageAspect: 'landscape',
       isPrivate: false,
       isData: true,
-      githubUrl: `${GITHUB_BASE}/Titanic-Dataset-Analysis`,
-      demoLabel: 'View EDA Repo',
-      secondaryUrl: `${GITHUB_BASE}/Music-Store-Data-Analysis`,
-      secondaryLabel: 'Music Store SQL',
-    },
-    superstore_sales: {
-      tag: 'SQL & Data · 03',
-      title: 'SuperStore Commercial Sales Analytics',
-      description:
-        'End-to-end commercial dataset analysis breaking down category profitability, discount leakage, and shipping mode turnaround.',
-      previewText:
-        'Profit-margin segmentation, sub-category loss detection, and regional performance trends for retail operations.',
-      highlights: [
-        'Sub-category margin audit pinpointing discount thresholds driving negative profit.',
-        'Shipping-mode turnaround and regional revenue comparisons across customer segments.',
-        'Executive KPI views built across Excel, Power BI, and Looker Studio.',
-      ],
-      techStack: ['Excel', 'Power BI', 'Looker Studio', 'Margin Analysis'],
-      isPrivate: false,
-      isData: true,
-      githubUrl: `${GITHUB_BASE}/SuperStore-Sales-Data`,
-      demoLabel: 'View Analysis Repo',
-      secondaryUrl: `${GITHUB_BASE}/Madhav-Store-Ecommerce-Data`,
-      secondaryLabel: 'Madhav Store Data',
-    },
-    madhav_store: {
-      tag: 'SQL & Data · 04',
-      title: 'Madhav Store E-Commerce Dataset',
-      description:
-        'Commercial e-commerce order and customer cohort workbook tracking seasonal order peaks, category contribution, and state-level volume.',
-      previewText:
-        'Profitability breakdown, payment method distribution, and quarterly target variance across online retail SKUs.',
-      highlights: [
-        'Quarterly target variance and seasonal peak tracking across online retail SKUs.',
-        'State-level order volume and category profit contribution analysis.',
-        'Payment mode distribution comparing COD, UPI, card, and EMI order shares.',
-      ],
-      techStack: ['Excel', 'Google Sheets', 'Power BI', 'Cohort Metrics'],
-      isPrivate: false,
-      isData: true,
-      githubUrl: `${GITHUB_BASE}/Madhav-Store-Ecommerce-Data`,
-      demoLabel: 'View Analysis Repo',
-      secondaryUrl: `${GITHUB_BASE}/SuperStore-Sales-Data`,
-      secondaryLabel: 'SuperStore Sales',
+      githubUrl: `${GITHUB_BASE}/Vrinda-Store-Data-Analysis`,
+      demoLabel: 'View Workbook (.xlsx)',
+      secondaryUrl: `${GITHUB_BASE}?tab=repositories`,
+      secondaryLabel: 'All repositories',
     },
   };
 
@@ -892,6 +793,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalStatusBadge = document.getElementById('modalStatusBadge');
   const modalTitle = document.getElementById('modalTitle');
   const modalDesc = document.getElementById('modalDesc');
+  const modalMediaFigure = document.getElementById('modalMediaFigure');
+  const modalPreviewImg = document.getElementById('modalPreviewImg');
+  const modalMediaCaption = document.getElementById('modalMediaCaption');
   const modalPreview = document.getElementById('modalPreviewText');
   const modalHighlights = document.getElementById('modalHighlights');
   const modalTechStack = document.getElementById('modalTechStack');
@@ -907,6 +811,26 @@ document.addEventListener('DOMContentLoaded', () => {
     modalTitle.textContent = data.title;
     modalDesc.textContent = data.description;
     modalPreview.textContent = data.previewText;
+
+    if (modalMediaFigure && modalPreviewImg) {
+      const mediaFrame = modalMediaFigure.querySelector('.modal-media-frame');
+      if (data.imageUrl) {
+        modalPreviewImg.src = data.imageUrl;
+        modalPreviewImg.alt = data.imageAlt || data.title;
+        if (mediaFrame) {
+          mediaFrame.classList.toggle('is-portrait', data.imageAspect === 'portrait');
+        }
+        if (modalMediaCaption) {
+          modalMediaCaption.textContent = data.imageCaption || '';
+          modalMediaCaption.hidden = !data.imageCaption;
+        }
+        modalMediaFigure.hidden = false;
+      } else {
+        modalPreviewImg.removeAttribute('src');
+        modalPreviewImg.alt = '';
+        modalMediaFigure.hidden = true;
+      }
+    }
 
     if (modalHighlights) {
       modalHighlights.innerHTML = '';

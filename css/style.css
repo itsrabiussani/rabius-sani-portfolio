@@ -1368,130 +1368,39 @@ p {
   transform: translate(3px, -3px);
 }
 
-/* Telemetry Modules Inside Spotlight Products */
-.spotlight-telemetry,
-.mini-pipeline,
-.mini-audio-strip {
+/* Real Screenshot Frames Inside Spotlight Products */
+.spotlight-media-frame {
+  margin: 0;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
-  padding: 14px;
-}
-
-.spotlight-card:hover .spotlight-telemetry,
-.spotlight-card:hover .mini-pipeline,
-.spotlight-card:hover .mini-audio-strip {
-  background: var(--bg-surface);
-}
-
-.telemetry-bar {
+  padding: 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-bottom: 10px;
+  justify-content: center;
+  overflow: hidden;
+  transition: background-color var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-spring);
 }
 
-.telemetry-status {
-  color: var(--positive-ink);
-  font-weight: 600;
-}
-
-.mini-stream-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.mini-stream-tile {
-  padding: 8px 10px;
-  border-radius: var(--radius-control);
+.spotlight-card:hover .spotlight-media-frame {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  border-color: var(--border-strong);
 }
 
-.mini-stream-tile.active {
-  border-color: var(--border-accent);
-  color: var(--text-primary);
+.spotlight-media-landscape {
+  aspect-ratio: 16 / 9;
 }
 
-.mini-tile-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
+.spotlight-media-portrait {
+  height: 220px;
 }
 
-.mini-pipeline {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.mini-pipe-col {
-  padding: 8px;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.mini-pipe-col.active {
-  border-color: var(--border-accent);
-}
-
-.mini-pipe-head {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.mini-pipe-val {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.mini-audio-strip {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mini-audio-label {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.mini-waveform {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  align-items: end;
-  gap: 4px;
-  height: 36px;
-}
-
-.mini-waveform span {
-  display: block;
+.spotlight-media-img {
   width: 100%;
-  border-radius: 2px;
-  background: var(--border-strong);
-}
-
-.mini-waveform span.accent {
-  background: var(--accent);
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-card) - 4px);
+  display: block;
 }
 
 /* Swiss Editorial Index List */
@@ -2718,6 +2627,53 @@ p {
 
 .modal-desc {
   color: var(--text-secondary);
+}
+
+.modal-media-stage {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-media-stage[hidden] {
+  display: none;
+}
+
+.modal-media-frame {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 320px;
+  overflow: hidden;
+}
+
+.modal-media-frame.is-portrait {
+  max-height: 340px;
+}
+
+.modal-media-img {
+  max-width: 100%;
+  max-height: 298px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: calc(var(--radius-card) - 4px);
+  display: block;
+}
+
+.modal-media-frame.is-portrait .modal-media-img {
+  max-height: 318px;
+}
+
+.modal-media-caption {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .modal-preview-stage {
